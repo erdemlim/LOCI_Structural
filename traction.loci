@@ -1,0 +1,48 @@
+#include <Loci.h>
+#include <math.h>
+#include <iostream>
+
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  traction.loci  --  Neumann (prescribed-traction) boundary, t = t_B.
+//  .vars:  BC_x = traction(sldTWall=[tx,ty,tz])     (traction = force / area, Pa)
+//
+//  Appendix eqn 23 (traction-known branch): the boundary face force T_b is
+//  replaced by the prescribed value t_B * Sb and added directly to the RHS;
+//  there is NO implicit (matrix) contribution from this face.
+//  A pure-traction body is singular (rigid-body null space) -> at least one
+//  fixedDisp patch (or symmetry) is required somewhere (DESIGN_PLAN.md §10).
+// ===========================================================================
+
+$rule pointwise(distanceVec<-ci->cellcenter, facecenter), constraint(sldTraction_BC) {
+  $distanceVec = $facecenter - $ci->$cellcenter ;
+}
+$rule pointwise(boundaryNormalDistanceMag<-area, distanceVec), constraint(sldTraction_BC) {
+  $boundaryNormalDistanceMag = dot($distanceVec,$area.n) ;
+}
+
+// Prescribed boundary traction from the .vars option
+$rule pointwise(sldTWall<-BC_options), constraint(sldTWall_BCoption) {
+  $BC_options.getOptionUnits("sldTWall","Pa",$sldTWall) ;
+}
+
+// Boundary displacement: zero-order extrapolation (for output / gradients)
+$rule pointwise(sldDisplacement_f<-ci->sldDisplacement), constraint(sldTraction_BC) {
+  $sldDisplacement_f = $ci->$sldDisplacement ;
+}
+$rule pointwise(sldUDisp_f<-sldDisplacement_f), constraint(sldTraction_BC) { $sldUDisp_f = $sldDisplacement_f[0] ; }
+$rule pointwise(sldVDisp_f<-sldDisplacement_f), constraint(sldTraction_BC) { $sldVDisp_f = $sldDisplacement_f[1] ; }
+$rule pointwise(sldWDisp_f<-sldDisplacement_f), constraint(sldTraction_BC) { $sldWDisp_f = $sldDisplacement_f[2] ; }
+
+// No implicit diagonal from a traction face
+$rule pointwise(sldFluxCfVisc), constraint(sldTraction_BC) {
+  $sldFluxCfVisc = vect3d(0.,0.,0.) ;
+}
+// Prescribed surface force  t_B * Sb  added to the RHS (Appendix eqn 23)
+$rule pointwise(sldFluxVf<-area, ref->sldTWall), constraint(sldTraction_BC) {
+  $sldFluxVf = ($ref->$sldTWall) * $area.sada ;
+}
+$rule pointwise(sldShear2ndPart), constraint(sldTraction_BC) { $sldShear2ndPart = vect3d(0.,0.,0.) ; }
+$rule pointwise(sldDilatation),   constraint(sldTraction_BC) { $sldDilatation   = vect3d(0.,0.,0.) ; }

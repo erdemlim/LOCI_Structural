@@ -1,0 +1,184 @@
+#include <Loci.h>
+#include <unistd.h>
+#include <Tools/stream.h>
+
+#include <fcntl.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+
+using namespace std ;
+$include "FVM.lh"
+$include "solid.lh"
+#include "flowTypes.h"
+#include "readGrid.h"
+#include "bcTools.h"
+
+// ===========================================================================
+//  plot.loci  --  HDF5 grid + nodal field output for `extract`.
+//  Emits exactly 5 SCALAR fields (extract -vtk cap), stress first so it always
+//  survives: sldSigma_xx, sldSigma_yy, sldSigma_xy, sldUDisp, sldVDisp, plus the
+//  sldDisplacement vector.  (wDisp ~ 0 in plane strain, dropped.)
+// ===========================================================================
+
+$type sldDoPlot       param<bool> ;
+$type sldConvergedNow param<bool> ;
+
+$rule singleton(sldDoPlot<-$n,plot_freq,sldConvergedNow) {
+  $sldDoPlot = (($$n % $plot_freq) == 0) || $sldConvergedNow ;
+}
+
+$type sldPlotPostfix param<std::string> ;
+$type modelName      param<std::string> ;
+$rule singleton(sldPlotPostfix<-$n,plot_modulo) {
+  $sldPlotPostfix = "" ;
+  int cycle = $$n ;
+  if($plot_modulo != 0)
+    cycle = cycle % $plot_modulo ;
+  ostringstream oss ;
+  oss << cycle ;
+  $sldPlotPostfix = oss.str() ;
+}
+
+void dump_pos(const sequence &seq,const_store<vector3d<double> > &pos,
+              string plot_postfix, string modelName) {
+  ostringstream oss ;
+  if(plot_postfix != "")
+    oss << "output/grid_pos." << plot_postfix << "_" << modelName ;
+  else
+    oss << "output/grid_pos." << modelName ;
+  string filename = oss.str() ;
+  hid_t file_id = Loci::hdf5CreateFile(filename.c_str(),H5F_ACC_TRUNC,
+                                       H5P_DEFAULT, H5P_DEFAULT) ;
+  Loci::writeContainer(file_id,"pos",pos.Rep()) ;
+  Loci::hdf5CloseFile(file_id) ;
+}
+
+class output_grid_topology : public pointwise_rule {
+  param<bool> OUTPUT ;
+  const_multiMap upper,lower,boundary_map,face2node ;
+  const_store<vector3d<double> > pos ;
+  const_Map ref ;
+  const_store<string> boundary_names ;
+  const_param<string> modelName ;
+  const_param<string> plot_postfix ;
+public:
+  output_grid_topology() {
+    name_store("OUTPUT",OUTPUT) ;
+    name_store("upper",upper) ;
+    name_store("lower",lower) ;
+    name_store("boundary_map",boundary_map) ;
+    name_store("face2node",face2node) ;
+    name_store("ref",ref) ;
+    name_store("boundary_names",boundary_names) ;
+    name_store("modelName",modelName) ;
+    name_store("pos",pos) ;
+    name_store("sldPlotPostfix",plot_postfix) ;
+    input("sldPlotPostfix") ;
+    input("modelName") ;
+    input("(upper,lower,boundary_map)->face2node->pos") ;
+    input("boundary_map->ref->boundary_names") ;
+    conditional("sldDoPlot") ;
+    output("OUTPUT") ;
+    disable_threading() ;
+  }
+  void compute(const sequence &seq) {
+    string basename = *modelName + ".topo" ;
+    string filename = "output/"+basename ;
+    string topolink = string("output/topo_file.") +
+      *plot_postfix + string("_") + *modelName ;
+    ofstream file(topolink.c_str(),ios::trunc) ;
+    file << basename << endl ;
+    $[Once] { cout << "writing grid topology file: " << basename << endl ; }
+    Loci::parallelWriteGridTopology(filename.c_str(),
+                                    upper.Rep(),lower.Rep(),
+                                    boundary_map.Rep(),
+                                    face2node.Rep(),
+                                    ref.Rep(),
+                                    boundary_names.Rep(),
+                                    pos.Rep(),
+                                    entitySet(seq)) ;
+  }
+} ;
+register_rule<output_grid_topology> register_output_grid_topology ;
+
+class output_grid_positions_topo: public pointwise_rule {
+  const_store<vector3d<double> > pos ;
+  const_param<string> plot_postfix ;
+  const_param<string> modelName ;
+  param<bool> OUTPUT ;
+public:
+  output_grid_positions_topo() {
+    name_store("pos",pos) ;
+    name_store("modelName",modelName) ;
+    name_store("OUTPUT",OUTPUT) ;
+    name_store("sldPlotPostfix",plot_postfix) ;
+    conditional("sldDoPlot") ;
+    constraint("pos") ;
+    input("pos") ;
+    input("modelName") ;
+    input("sldPlotPostfix") ;
+    output("OUTPUT") ;
+  }
+  void compute(const sequence &seq) {
+    dump_pos(seq,pos,string(""),*modelName) ;
+    $[Once] {
+      string filename = string("output/grid_pos.") +
+        *plot_postfix + string("_") + *modelName ;
+      ::unlink(filename.c_str()) ;
+    }
+  }
+} ;
+register_rule<output_grid_positions_topo> register_output_grid_positions_topo ;
+
+void dump_scalar(const sequence &seq,const_store<float> &c2n,
+                 string plot_postfix, string modelName,
+                 string type, string sname) {
+  ostringstream oss ;
+  oss << "output/" << sname << "_" << type << "." << plot_postfix
+      << "_" << modelName ;
+  string filename = oss.str() ;
+  hid_t file_id = Loci::hdf5CreateFile(filename.c_str(),H5F_ACC_TRUNC,
+                                       H5P_DEFAULT, H5P_DEFAULT) ;
+  Loci::writeContainer(file_id,sname,c2n.Rep()) ;
+  Loci::hdf5CloseFile(file_id) ;
+}
+
+void dump_vector(const sequence &seq,const_store<vector3d<float> > &c2n,
+                 string postfix, string modelName,
+                 string type, string sname) {
+  ostringstream oss ;
+  oss << "output/" << sname << "_" << type << "." << postfix
+      << "_" << modelName ;
+  string filename = oss.str() ;
+  hid_t file_id = Loci::hdf5CreateFile(filename.c_str(),H5F_ACC_TRUNC,
+                                       H5P_DEFAULT, H5P_DEFAULT) ;
+  Loci::writeContainer(file_id,sname,c2n.Rep()) ;
+  Loci::hdf5CloseFile(file_id) ;
+}
+
+// ---- nodal field dumps (cell2node needs the boundary face value <field>_f) ----
+$rule pointwise(OUTPUT<-cell2node(sldSigma_xx),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_scalar(seq,$cell2node(sldSigma_xx),*$sldPlotPostfix,*$modelName,"sca","sldSigma_xx") ;
+} ;
+$rule pointwise(OUTPUT<-cell2node(sldSigma_yy),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_scalar(seq,$cell2node(sldSigma_yy),*$sldPlotPostfix,*$modelName,"sca","sldSigma_yy") ;
+} ;
+$rule pointwise(OUTPUT<-cell2node(sldSigma_xy),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_scalar(seq,$cell2node(sldSigma_xy),*$sldPlotPostfix,*$modelName,"sca","sldSigma_xy") ;
+} ;
+$rule pointwise(OUTPUT<-cell2node(sldUDisp),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_scalar(seq,$cell2node(sldUDisp),*$sldPlotPostfix,*$modelName,"sca","sldUDisp") ;
+} ;
+$rule pointwise(OUTPUT<-cell2node(sldVDisp),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_scalar(seq,$cell2node(sldVDisp),*$sldPlotPostfix,*$modelName,"sca","sldVDisp") ;
+} ;
+
+$rule pointwise(OUTPUT<-cell2node_v3d(sldDisplacement),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_vector(seq,$cell2node_v3d(sldDisplacement),*$sldPlotPostfix,*$modelName,"vec","sldDisplacement") ;
+} ;

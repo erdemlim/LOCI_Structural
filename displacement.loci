@@ -1,0 +1,214 @@
+#include <Loci.h>
+#include <algorithm>
+#include <iostream>
+
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  displacement.loci  --  segregated assembly of the three linear-elasticity
+//  component equations (Demirdzic & Muzaferija 1994, eqns 19-22).
+//
+//  Implicit  = anisotropic [sldMu + (sldMu+sldLambda) n_k^2] |Ef|/d  (Appendix C_E/C_N)
+//              with a deferred correction of the (sldMu+sldLambda)n_k^2 part.
+//  Explicit  = non-orthogonal correction + transpose + dilatation + body force.
+// ===========================================================================
+
+// Component extractors (for output / post-processing)
+$rule pointwise(sldUDisp<-sldDisplacement), constraint(geom_cells) { $sldUDisp = $sldDisplacement[0] ; }
+$rule pointwise(sldVDisp<-sldDisplacement), constraint(geom_cells) { $sldVDisp = $sldDisplacement[1] ; }
+$rule pointwise(sldWDisp<-sldDisplacement), constraint(geom_cells) { $sldWDisp = $sldDisplacement[2] ; }
+
+// ---------------------------------------------------------------------------
+//  Implicit diagonal: anisotropic  [sldMu + (sldMu+sldLambda) n_k^2] |Ef|/|CF|
+// ---------------------------------------------------------------------------
+$rule pointwise(sldFluxCfVisc<-EfMag, distanceMag, area, sldMu, sldLambda), constraint((cl,cr)->geom_cells) {
+  const real base = $EfMag/$distanceMag ;
+  const real ml   = $sldMu + $sldLambda ;
+  $sldFluxCfVisc[0] = ($sldMu + ml*$area.n[0]*$area.n[0])*base ;
+  $sldFluxCfVisc[1] = ($sldMu + ml*$area.n[1]*$area.n[1])*base ;
+  $sldFluxCfVisc[2] = ($sldMu + ml*$area.n[2]*$area.n[2])*base ;
+}
+
+// Diagonal a_C = sum of face coefficients.  PARALLEL #1 rule: unit = identity (0).
+$rule unit(sldSumFluxCf), constraint(geom_cells) {
+  $sldSumFluxCf = vect3d(0.,0.,0.) ;
+}
+$rule apply(cl->sldSumFluxCf<-sldFluxCfVisc)[Loci::Summation], constraint(cl->geom_cells) {
+  join($cl->$sldSumFluxCf, $sldFluxCfVisc) ;
+}
+$rule apply(cr->sldSumFluxCf<-sldFluxCfVisc)[Loci::Summation], constraint(cr->geom_cells) {
+  join($cr->$sldSumFluxCf, $sldFluxCfVisc) ;
+}
+
+// Under-relaxed diagonal (implicit under-relaxation)
+$rule pointwise(sldSumFluxCfUR<-sldSumFluxCf, sldURelax) {
+  $sldSumFluxCfUR = $sldSumFluxCf / $sldURelax ;
+}
+
+// Off-diagonal: coefficient of w_F in row C (anisotropic, L == U).
+$rule pointwise(sldFluxFf<-EfMag, distanceMag, area, sldMu, sldLambda), constraint((cl,cr)->geom_cells) {
+  const real base = $EfMag/$distanceMag ;
+  const real ml   = $sldMu + $sldLambda ;
+  $sldFluxFf[0] = -($sldMu + ml*$area.n[0]*$area.n[0])*base ;
+  $sldFluxFf[1] = -($sldMu + ml*$area.n[1]*$area.n[1])*base ;
+  $sldFluxFf[2] = -($sldMu + ml*$area.n[2]*$area.n[2])*base ;
+}
+
+// ---------------------------------------------------------------------------
+//  Deferred correction of the EXTRA implicit stiffness (sldMu+sldLambda) n_k^2.
+//  (A+L_D)w = sldB + L_D w_old  =>  Aw = sldB at convergence.  sldB -= sldSumDcorr.
+// ---------------------------------------------------------------------------
+$rule pointwise(sldDcorrFlux<-EfMag, distanceMag, area, sldMu, sldLambda, (cl,cr)->sldDisplacement),
+  constraint((cl,cr)->geom_cells) {
+  const real base = $EfMag/$distanceMag ;
+  const real ml   = $sldMu + $sldLambda ;
+  const vect3d dw = $cr->$sldDisplacement - $cl->$sldDisplacement ;
+  $sldDcorrFlux[0] = ml*$area.n[0]*$area.n[0]*base*dw[0] ;
+  $sldDcorrFlux[1] = ml*$area.n[1]*$area.n[1]*base*dw[1] ;
+  $sldDcorrFlux[2] = ml*$area.n[2]*$area.n[2]*base*dw[2] ;
+}
+$rule unit(sldSumDcorr), constraint(geom_cells) {
+  $sldSumDcorr = vect3d(0.,0.,0.) ;
+}
+$rule apply(cl->sldSumDcorr<-sldDcorrFlux)[Loci::Summation], constraint((cl,cr)->geom_cells) {
+  join($cl->$sldSumDcorr, $sldDcorrFlux) ;
+}
+$rule apply(cr->sldSumDcorr<-sldDcorrFlux)[Loci::Summation], constraint((cl,cr)->geom_cells) {
+  join($cr->$sldSumDcorr, -1.*$sldDcorrFlux) ;
+}
+
+// ---------------------------------------------------------------------------
+//  Explicit piece 1: non-orthogonal diffusion correction  sldMu grad_f(w).Tf
+// ---------------------------------------------------------------------------
+$rule pointwise(sldFluxVf<-gradv3d_f(sldDisplacement), Tf, sldMu), constraint((cl,cr)->geom_cells) {
+  $sldFluxVf = $sldMu*dot($gradv3d_f(sldDisplacement), $Tf) ;
+}
+$rule unit(sldSumFluxVf), constraint(geom_cells) {
+  $sldSumFluxVf = vect3d(0.,0.,0.) ;
+}
+$rule apply(cl->sldSumFluxVf<-sldFluxVf)[Loci::Summation], constraint(cl->geom_cells) {
+  join($cl->$sldSumFluxVf, $sldFluxVf) ;
+}
+$rule apply(cr->sldSumFluxVf<-sldFluxVf)[Loci::Summation], constraint(cr->geom_cells) {
+  join($cr->$sldSumFluxVf, -1.*$sldFluxVf) ;
+}
+
+// ---------------------------------------------------------------------------
+//  Explicit piece 2: transpose term  sldMu (grad w)^T . Sf
+// ---------------------------------------------------------------------------
+$rule pointwise(sldShear2ndPart<-gradv3d_f(sldDisplacement), area, sldMu), constraint((cl,cr)->geom_cells) {
+  const vect3d Sf = $area.sada * $area.n ;
+  const real sx = $gradv3d_f(sldDisplacement).x.x*Sf.x + $gradv3d_f(sldDisplacement).y.x*Sf.y + $gradv3d_f(sldDisplacement).z.x*Sf.z ;
+  const real sy = $gradv3d_f(sldDisplacement).x.y*Sf.x + $gradv3d_f(sldDisplacement).y.y*Sf.y + $gradv3d_f(sldDisplacement).z.y*Sf.z ;
+  const real sz = $gradv3d_f(sldDisplacement).x.z*Sf.x + $gradv3d_f(sldDisplacement).y.z*Sf.y + $gradv3d_f(sldDisplacement).z.z*Sf.z ;
+  $sldShear2ndPart = $sldMu*vect3d(sx,sy,sz) ;
+}
+$rule unit(sldSumShear2ndPart), constraint(geom_cells) {
+  $sldSumShear2ndPart = vect3d(0.,0.,0.) ;
+}
+$rule apply(cl->sldSumShear2ndPart<-sldShear2ndPart)[Loci::Summation], constraint(cl->geom_cells) {
+  join($cl->$sldSumShear2ndPart, $sldShear2ndPart) ;
+}
+$rule apply(cr->sldSumShear2ndPart<-sldShear2ndPart)[Loci::Summation], constraint(cr->geom_cells) {
+  join($cr->$sldSumShear2ndPart, -1.*$sldShear2ndPart) ;
+}
+
+// ---------------------------------------------------------------------------
+//  Explicit piece 3: dilatation  sldLambda (div w) Sf
+// ---------------------------------------------------------------------------
+$rule pointwise(sldDilatation<-gradv3d_f(sldDisplacement), area, sldLambda), constraint((cl,cr)->geom_cells) {
+  const vect3d Sf = $area.sada * $area.n ;
+  const real divW = $gradv3d_f(sldDisplacement).x.x
+                  + $gradv3d_f(sldDisplacement).y.y
+                  + $gradv3d_f(sldDisplacement).z.z ;
+  $sldDilatation = $sldLambda*divW*Sf ;
+}
+$rule unit(sldSumDilatation), constraint(geom_cells) {
+  $sldSumDilatation = vect3d(0.,0.,0.) ;
+}
+$rule apply(cl->sldSumDilatation<-sldDilatation)[Loci::Summation], constraint(cl->geom_cells) {
+  join($cl->$sldSumDilatation, $sldDilatation) ;
+}
+$rule apply(cr->sldSumDilatation<-sldDilatation)[Loci::Summation], constraint(cr->geom_cells) {
+  join($cr->$sldSumDilatation, -1.*$sldDilatation) ;
+}
+
+// ---------------------------------------------------------------------------
+//  Assemble RHS  (b_true minus the deferred-correction of L_D).
+// ---------------------------------------------------------------------------
+$rule pointwise(sldB<-sldSumFluxVf, sldSumShear2ndPart, sldSumDilatation, sldSumDcorr, sldBodyForce, vol), constraint(geom_cells) {
+  $sldB = $sldSumFluxVf + $sldSumShear2ndPart + $sldSumDilatation + $sldBodyForce*$vol - $sldSumDcorr ;
+}
+
+// Under-relaxed RHS
+$rule pointwise(sldBUR<-sldB, sldURelax, sldSumFluxCfUR, sldDisplacement) {
+  $sldBUR[0] = $sldB[0] + (1.0 - $sldURelax)*$sldSumFluxCfUR[0]*$sldDisplacement[0] ;
+  $sldBUR[1] = $sldB[1] + (1.0 - $sldURelax)*$sldSumFluxCfUR[1]*$sldDisplacement[1] ;
+  $sldBUR[2] = $sldB[2] + (1.0 - $sldURelax)*$sldSumFluxCfUR[2]*$sldDisplacement[2] ;
+}
+
+// ===========================================================================
+//  Three scalar linear systems  (L+D+U)x = B,  one per displacement component.
+// ===========================================================================
+$type sldUInt_B store<real> ;  $type sldUInt_D store<real> ;  $type sldUInt_L store<real> ;  $type sldUInt_U store<real> ;
+$type sldVInt_B store<real> ;  $type sldVInt_D store<real> ;  $type sldVInt_L store<real> ;  $type sldVInt_U store<real> ;
+$type sldWInt_B store<real> ;  $type sldWInt_D store<real> ;  $type sldWInt_L store<real> ;  $type sldWInt_U store<real> ;
+$type sldUInt store<real> ;    $type sldVInt store<real> ;    $type sldWInt store<real> ;
+
+// x-system
+$rule pointwise(sldUInt_B<-sldBUR)          { $sldUInt_B = $sldBUR[0] ; }
+$rule pointwise(sldUInt_D<-sldSumFluxCfUR)  { $sldUInt_D = $sldSumFluxCfUR[0] ; }
+$rule pointwise(sldUInt_U<-sldFluxFf)       { $sldUInt_U = $sldFluxFf[0] ; }
+$rule pointwise(sldUInt_L<-sldFluxFf)       { $sldUInt_L = $sldFluxFf[0] ; }
+// y-system
+$rule pointwise(sldVInt_B<-sldBUR)          { $sldVInt_B = $sldBUR[1] ; }
+$rule pointwise(sldVInt_D<-sldSumFluxCfUR)  { $sldVInt_D = $sldSumFluxCfUR[1] ; }
+$rule pointwise(sldVInt_U<-sldFluxFf)       { $sldVInt_U = $sldFluxFf[1] ; }
+$rule pointwise(sldVInt_L<-sldFluxFf)       { $sldVInt_L = $sldFluxFf[1] ; }
+// z-system
+$rule pointwise(sldWInt_B<-sldBUR)          { $sldWInt_B = $sldBUR[2] ; }
+$rule pointwise(sldWInt_D<-sldSumFluxCfUR)  { $sldWInt_D = $sldSumFluxCfUR[2] ; }
+$rule pointwise(sldWInt_U<-sldFluxFf)       { $sldWInt_U = $sldFluxFf[2] ; }
+$rule pointwise(sldWInt_L<-sldFluxFf)       { $sldWInt_L = $sldFluxFf[2] ; }
+
+// ===========================================================================
+//  Linear-solver selection (generic solver kept; instantiated on sld* systems)
+// ===========================================================================
+$type FSGSScalarSolve(sldUInt) store<real> ;  $type FSGSScalarSolve(sldVInt) store<real> ;  $type FSGSScalarSolve(sldWInt) store<real> ;
+$type LSGSScalarSolve(sldUInt) store<real> ;  $type LSGSScalarSolve(sldVInt) store<real> ;  $type LSGSScalarSolve(sldWInt) store<real> ;
+$type SGSScalarSolve(sldUInt)  store<real> ;  $type SGSScalarSolve(sldVInt)  store<real> ;  $type SGSScalarSolve(sldWInt)  store<real> ;
+$type petscScalarSolve(sldUInt) store<real> ; $type petscScalarSolve(sldVInt) store<real> ; $type petscScalarSolve(sldWInt) store<real> ;
+
+$rule pointwise(sldUStar<-FSGSScalarSolve(sldUInt)),constraint(geom_cells,fluidLinearSolverFSGS) { $sldUStar = $FSGSScalarSolve(sldUInt) ; }
+$rule pointwise(sldVStar<-FSGSScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverFSGS) { $sldVStar = $FSGSScalarSolve(sldVInt) ; }
+$rule pointwise(sldWStar<-FSGSScalarSolve(sldWInt)),constraint(geom_cells,fluidLinearSolverFSGS) { $sldWStar = $FSGSScalarSolve(sldWInt) ; }
+
+$rule pointwise(sldUStar<-LSGSScalarSolve(sldUInt)),constraint(geom_cells,fluidLinearSolverLSGS) { $sldUStar = $LSGSScalarSolve(sldUInt) ; }
+$rule pointwise(sldVStar<-LSGSScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverLSGS) { $sldVStar = $LSGSScalarSolve(sldVInt) ; }
+$rule pointwise(sldWStar<-LSGSScalarSolve(sldWInt)),constraint(geom_cells,fluidLinearSolverLSGS) { $sldWStar = $LSGSScalarSolve(sldWInt) ; }
+
+$rule pointwise(sldUStar<-SGSScalarSolve(sldUInt)),constraint(geom_cells,fluidLinearSolverSGS) { $sldUStar = $SGSScalarSolve(sldUInt) ; }
+$rule pointwise(sldVStar<-SGSScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverSGS) { $sldVStar = $SGSScalarSolve(sldVInt) ; }
+$rule pointwise(sldWStar<-SGSScalarSolve(sldWInt)),constraint(geom_cells,fluidLinearSolverSGS) { $sldWStar = $SGSScalarSolve(sldWInt) ; }
+
+$rule pointwise(sldUStar<-petscScalarSolve(sldUInt)),constraint(geom_cells,fluidLinearSolverpetsc) { $sldUStar = $petscScalarSolve(sldUInt) ; }
+$rule pointwise(sldVStar<-petscScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverpetsc) { $sldVStar = $petscScalarSolve(sldVInt) ; }
+$rule pointwise(sldWStar<-petscScalarSolve(sldWInt)),constraint(geom_cells,fluidLinearSolverpetsc) { $sldWStar = $petscScalarSolve(sldWInt) ; }
+
+// Pack the relaxed solve result into the intermediate displacement vector
+$rule pointwise(sldDisplacementStar<-sldUStar, sldVStar, sldWStar) {
+  $sldDisplacementStar = vect3d($sldUStar, $sldVStar, $sldWStar) ;
+}
+
+// Map the fluidLinearSolver string to the corresponding constraint
+$rule constraint(fluidLinearSolverLSGS,fluidLinearSolverFSGS,fluidLinearSolverSGS,fluidLinearSolverpetsc<-fluidLinearSolver) {
+  $fluidLinearSolverFSGS  = EMPTY ;
+  $fluidLinearSolverLSGS  = EMPTY ;
+  $fluidLinearSolverSGS   = EMPTY ;
+  $fluidLinearSolverpetsc = EMPTY ;
+  if      ($fluidLinearSolver == "lsgs") { $fluidLinearSolverLSGS  = ~EMPTY ; }
+  else if ($fluidLinearSolver == "fsgs") { $fluidLinearSolverFSGS  = ~EMPTY ; }
+  else if ($fluidLinearSolver == "sgs")  { $fluidLinearSolverSGS   = ~EMPTY ; }
+  else                                   { $fluidLinearSolverpetsc = ~EMPTY ; }
+}

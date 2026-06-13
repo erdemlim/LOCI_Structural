@@ -1,0 +1,40 @@
+#include <Loci.h>
+#include <cmath>
+#include <iostream>
+
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  stress.loci  --  post-processing: strain & Cauchy stress from grad(w).
+//     eps = 1/2 (grad w + grad w^T),   sigma = 2 sldMu eps + sldLambda tr(eps) I
+//  Cell gradients via the scalar operator grads(.) on the component fields
+//  (needs the boundary face values sldUDisp_f/sldVDisp_f/sldWDisp_f from the BCs).
+// ===========================================================================
+
+$rule pointwise(sldSigma_xx,sldSigma_yy,sldSigma_zz,sldSigma_xy,sldSigma_vm<-
+                grads(sldUDisp),grads(sldVDisp),grads(sldWDisp),sldMu,sldLambda),
+  constraint(geom_cells) {
+  const real exx = $grads(sldUDisp).x ;
+  const real eyy = $grads(sldVDisp).y ;
+  const real ezz = $grads(sldWDisp).z ;
+  const real exy = 0.5*($grads(sldUDisp).y + $grads(sldVDisp).x) ;
+  const real tr  = exx + eyy + ezz ;
+
+  $sldSigma_xx = 2.*$sldMu*exx + $sldLambda*tr ;
+  $sldSigma_yy = 2.*$sldMu*eyy + $sldLambda*tr ;
+  $sldSigma_zz = 2.*$sldMu*ezz + $sldLambda*tr ;
+  $sldSigma_xy = 2.*$sldMu*exy ;
+
+  const real sxx = $sldSigma_xx, syy = $sldSigma_yy, szz = $sldSigma_zz, sxy = $sldSigma_xy ;
+  $sldSigma_vm = std::sqrt( 0.5*( (sxx-syy)*(sxx-syy)
+                                + (syy-szz)*(syy-szz)
+                                + (szz-sxx)*(szz-sxx) )
+                            + 3.*sxy*sxy ) ;
+}
+
+// Boundary face values for cell2node output (zero-order extrapolation from the
+// owning cell).  ci-> exists on every boundary face -> covers all BCs.
+$rule pointwise(sldSigma_xx_f<-ci->sldSigma_xx) { $sldSigma_xx_f = $ci->$sldSigma_xx ; }
+$rule pointwise(sldSigma_yy_f<-ci->sldSigma_yy) { $sldSigma_yy_f = $ci->$sldSigma_yy ; }
+$rule pointwise(sldSigma_xy_f<-ci->sldSigma_xy) { $sldSigma_xy_f = $ci->$sldSigma_xy ; }

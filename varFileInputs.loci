@@ -1,0 +1,72 @@
+#include <Loci.h>
+#include <iostream>
+
+using std::cerr ;
+using std::endl ;
+
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  Default values for .vars inputs + derived material constants.
+//  Anything set in <case>.vars overrides the defaults below.
+// ===========================================================================
+
+// ----- material: read sldE, sldNu; derive Lame constants (plane strain) -----
+$rule default(sldE) {
+  $sldE = 210.0e9 ;     // Pa  (steel-ish placeholder)
+}
+$rule default(sldNu) {
+  $sldNu = 0.3 ;
+}
+
+// sldMu = sldE / (2(1+sldNu))
+$rule singleton(sldMu<-sldE,sldNu) {
+  $sldMu = $sldE / (2.0*(1.0 + $sldNu)) ;
+}
+// plane-strain sldLambda = sldE sldNu / ((1+sldNu)(1-2nu))
+$rule singleton(sldLambda<-sldE,sldNu) {
+  $sldLambda = $sldE*$sldNu / ((1.0 + $sldNu)*(1.0 - 2.0*$sldNu)) ;
+}
+
+// ----- body force (force per unit volume); default none -----
+$rule default(sldBodyForce) {
+  $sldBodyForce = vect3d(0.0, 0.0, 0.0) ;
+}
+
+// ----- solver controls -----
+$rule default(sldURelax) {
+  $sldURelax = 0.7 ;
+}
+$rule default(epsilon) {
+  $epsilon = 1.0e-6 ;
+}
+$rule default(stop_iter) {
+  $stop_iter = 1000 ;
+}
+$rule default(print_freq) {
+  $print_freq = 10 ;
+}
+$rule default(plot_freq) {
+  $plot_freq = 100 ;
+}
+$rule default(plot_modulo) {
+  $plot_modulo = 100 ;
+}
+
+// ----- linear solver -----
+$rule default(fluidLinearSolver) {
+  $fluidLinearSolver = "fsgs" ;
+}
+$rule default(gauss_seidel_iter) {
+  $gauss_seidel_iter = 200 ;
+}
+
+// ----- initial conditions -----
+$rule default(sldU_init) { $sldU_init = 0.0 ; }
+$rule default(sldV_init) { $sldV_init = 0.0 ; }
+$rule default(sldW_init) { $sldW_init = 0.0 ; }
+
+$rule pointwise(sldDisplacement_initial<-sldU_init,sldV_init,sldW_init) {
+  $sldDisplacement_initial = vect3d($sldU_init,$sldV_init,$sldW_init) ;
+}

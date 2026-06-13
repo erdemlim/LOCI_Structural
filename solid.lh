@@ -1,0 +1,133 @@
+// ===========================================================================
+//  solid.lh  --  shared type declarations for the FVM_structural solver.
+//  Structural-specific variables are prefixed `sld` to avoid name collisions
+//  with the SIMPLE solver (future merge).  SHARED names (linear solver, geometry,
+//  FVM framework, generic iteration controls) are kept un-prefixed.
+//  Governing method: Demirdzic & Muzaferija (1994), segregated FVM.
+// ===========================================================================
+
+typedef Loci::real_t real ;
+typedef vector3d<Loci::real_t> vect3d ;
+
+// ----- iteration helper -----
+$type sldNGreaterThanZero param<bool> ;
+
+// ===========================================================================
+//  Primary solution field: displacement vector w = (u, v, w)
+// ===========================================================================
+$type sldDisplacement       store<vect3d> ;
+$type sldDisplacementStar   store<vect3d> ;   // intermediate (relaxed) solve result
+$type sldUDisp store<real> ;
+$type sldVDisp store<real> ;
+$type sldWDisp store<real> ;
+
+// boundary / face values
+$type sldDisplacement_f store<vect3d> ;
+$type sldUDisp_f store<real> ;
+$type sldVDisp_f store<real> ;
+$type sldWDisp_f store<real> ;
+
+// ===========================================================================
+//  Material model  (read sldE, sldNu from .vars; derive Lame sldMu, sldLambda)
+// ===========================================================================
+$type sldE      param<real> ;
+$type sldNu     param<real> ;
+$type sldMu     param<real> ;     // Lame mu (shear modulus)
+$type sldLambda param<real> ;     // Lame lambda
+$type sldBodyForce param<vect3d> ; // f, force per unit volume
+
+// ===========================================================================
+//  Solver controls  (sldURelax structural; the rest are SHARED/kept)
+// ===========================================================================
+$type sldURelax   param<real> ;
+$type stop_iter   param<int> ;
+$type print_freq  param<int> ;
+$type plot_freq   param<int> ;
+$type plot_modulo param<int> ;
+$type epsilon     param<real> ;
+
+// ----- initial conditions -----
+$type sldU_init param<real> ;
+$type sldV_init param<real> ;
+$type sldW_init param<real> ;
+$type sldDisplacement_initial store<vect3d> ;
+
+// ===========================================================================
+//  Boundary conditions  (.vars keywords: sldFixedDisp / sldTraction / sldSymmetry)
+// ===========================================================================
+$type sldDispWall store<vect3d> ;   // prescribed boundary displacement w_B
+$type sldTWall    store<vect3d> ;   // prescribed boundary traction t_B
+
+$type sldDispWall_BCoption Constraint ;
+$type sldTWall_BCoption    Constraint ;
+
+$type sldFixedDisp_BC Constraint ;
+$type sldTraction_BC  Constraint ;
+$type sldSymmetry_BC  Constraint ;
+
+// ===========================================================================
+//  Geometry (computed in geom.loci) -- SHARED with SIMPLE, kept un-prefixed
+// ===========================================================================
+$type distanceVec     store<vect3d> ;
+$type distanceMag     store<real> ;
+$type distanceUnitVec store<vect3d> ;
+$type Ef   store<vect3d> ;
+$type Tf   store<vect3d> ;
+$type EfMag store<real> ;
+$type geomFacLeft  store<real> ;
+$type geomFacRight store<real> ;
+$type boundaryNormalDistanceMag store<real> ;
+
+// ===========================================================================
+//  displacement.loci -- assembly of the three segregated component systems
+// ===========================================================================
+$type sldFluxCfVisc   store<vect3d> ;
+$type sldSumFluxCf    store<vect3d> ;   // reduction of face fluxes (unit = 0)
+$type sldSumFluxCfUR  store<vect3d> ;   // under-relaxed diagonal
+$type sldFluxFf       store<vect3d> ;   // off-diagonal (anisotropic, L==U)
+$type sldDcorrFlux    store<vect3d> ;   // deferred-correction of (mu+lambda)n^2
+$type sldSumDcorr     store<vect3d> ;
+$type sldFluxVf       store<vect3d> ;   // non-orthogonal correction
+$type sldSumFluxVf    store<vect3d> ;
+$type sldShear2ndPart store<vect3d> ;   // transpose term
+$type sldSumShear2ndPart store<vect3d> ;
+$type sldDilatation   store<vect3d> ;   // dilatation term lambda(div w)
+$type sldSumDilatation store<vect3d> ;
+$type sldB   store<vect3d> ;            // explicit RHS
+$type sldBUR store<vect3d> ;            // under-relaxed RHS
+$type sldUStar store<real> ;
+$type sldVStar store<real> ;
+$type sldWStar store<real> ;
+
+// ===========================================================================
+//  Linear-solver selection -- SHARED with SIMPLE, kept un-prefixed
+// ===========================================================================
+$type fluidLinearSolver      param<std::string> ;
+$type fluidLinearSolverFSGS  Constraint ;
+$type fluidLinearSolverLSGS  Constraint ;
+$type fluidLinearSolverSGS   Constraint ;
+$type fluidLinearSolverpetsc Constraint ;
+$type gauss_seidel_iter      param<int> ;
+
+// ===========================================================================
+//  Stress post-processing (stress.loci)
+// ===========================================================================
+$type sldSigma_xx store<real> ;
+$type sldSigma_yy store<real> ;
+$type sldSigma_zz store<real> ;
+$type sldSigma_xy store<real> ;
+$type sldSigma_vm store<real> ;
+$type sldSigma_xx_f store<real> ;
+$type sldSigma_yy_f store<real> ;
+$type sldSigma_xy_f store<real> ;
+
+// ===========================================================================
+//  Convergence / collapse (convergenceCheck.loci)
+// ===========================================================================
+$type sldSolution store<vect3d> ;
+$type sldCount   param<real> ;
+$type sldURes param<real> ;
+$type sldVRes param<real> ;
+$type sldWRes param<real> ;
+$type sldFinishMaxIter  param<bool> ;
+$type sldFinishSolution param<bool> ;

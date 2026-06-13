@@ -1,0 +1,15 @@
+#include <Loci.h>
+#include <iostream>
+
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  Initial values at iteration {n=0}.
+//  Far simpler than the SIMPLE solver: only the displacement cell field is
+//  iterated (no mdotf, no pressure, no face-flux history).
+// ===========================================================================
+
+$rule pointwise(sldDisplacement{n=0}<-sldDisplacement_initial), constraint(geom_cells) {
+  $sldDisplacement{n=0} = $sldDisplacement_initial ;
+}

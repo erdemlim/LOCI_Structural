@@ -1,0 +1,108 @@
+#include <Loci.h>
+#include "flowTypes.h"
+#include <cmath>
+#include <iostream>
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  convergenceCheck.loci  --  steady-state residual + {n} loop collapse.
+//  Residual = true imbalance with UNrelaxed coefficients (relaxation cancels):
+//     r_C = sldB - a_C w_C - sum_F a_F w_F   (a_C = sldSumFluxCf, a_F = sldFluxFf)
+//  Normalised by a SINGLE shared ||sldB||_1.
+// ===========================================================================
+
+$type sldMomImbOffDiag store<vect3d> ;
+$type sldMomImbalance  store<vect3d> ;
+
+$rule unit(sldMomImbOffDiag), constraint(geom_cells) {
+  $sldMomImbOffDiag = vect3d(0.,0.,0.) ;
+}
+// off-diagonal neighbour part (PARALLEL #1 rule: unit=0); fluxFf is per-component
+$rule apply(cl->sldMomImbOffDiag<-sldFluxFf,cr->sldDisplacement)[Loci::Summation],
+  constraint((cl,cr)->geom_cells) {
+  join($cl->$sldMomImbOffDiag, vect3d(-$sldFluxFf[0]*($cr->$sldDisplacement[0]),
+                                      -$sldFluxFf[1]*($cr->$sldDisplacement[1]),
+                                      -$sldFluxFf[2]*($cr->$sldDisplacement[2]))) ;
+}
+$rule apply(cr->sldMomImbOffDiag<-sldFluxFf,cl->sldDisplacement)[Loci::Summation],
+  constraint((cl,cr)->geom_cells) {
+  join($cr->$sldMomImbOffDiag, vect3d(-$sldFluxFf[0]*($cl->$sldDisplacement[0]),
+                                      -$sldFluxFf[1]*($cl->$sldDisplacement[1]),
+                                      -$sldFluxFf[2]*($cl->$sldDisplacement[2]))) ;
+}
+// per-cell diagonal part (sldB - a_C w) added pointwise
+$rule pointwise(sldMomImbalance<-sldMomImbOffDiag,sldB,sldSumFluxCf,sldDisplacement), constraint(geom_cells) {
+  $sldMomImbalance = vect3d($sldB[0] - $sldSumFluxCf[0]*$sldDisplacement[0],
+                            $sldB[1] - $sldSumFluxCf[1]*$sldDisplacement[1],
+                            $sldB[2] - $sldSumFluxCf[2]*$sldDisplacement[2]) + $sldMomImbOffDiag ;
+}
+
+// --- L1 norms: imbalance (per component) + a SINGLE shared RHS reference ---
+$type sldSumImbMom param<vect3d> ;
+$type sldSumRefB   param<real> ;
+
+$rule unit(sldSumImbMom), constraint(UNIVERSE) { $sldSumImbMom = vect3d(0.,0.,0.) ; }
+$rule apply(sldSumImbMom<-sldMomImbalance)[Loci::Summation] {
+  join($sldSumImbMom, vect3d(std::abs($sldMomImbalance[0]),
+                             std::abs($sldMomImbalance[1]),
+                             std::abs($sldMomImbalance[2]))) ;
+}
+
+$rule unit(sldSumRefB), constraint(UNIVERSE) { $sldSumRefB = 0. ; }
+$rule apply(sldSumRefB<-sldB)[Loci::Summation] {
+  join($sldSumRefB, std::abs($sldB[0]) + std::abs($sldB[1]) + std::abs($sldB[2])) ;
+}
+
+$rule singleton(sldURes,sldVRes,sldWRes<-sldSumImbMom,sldSumRefB) {
+  real r = $sldSumRefB ;
+  if(r < 1e-30) r = 1e-30 ;
+  $sldURes = $sldSumImbMom[0]/r ;
+  $sldVRes = $sldSumImbMom[1]/r ;
+  $sldWRes = $sldSumImbMom[2]/r ;
+}
+
+// ===========================================================================
+//  Termination + collapse
+// ===========================================================================
+$rule singleton(sldFinishMaxIter<-$n,stop_iter) {
+  $sldFinishMaxIter = ($$n > $stop_iter) ;
+}
+
+$type sldConvergedNow param<bool> ;
+$rule singleton(sldConvergedNow<-sldFinishMaxIter,sldURes,sldVRes,sldWRes,epsilon,$n) {
+  const bool converged = ($$n > 1) && ($sldURes < $epsilon) && ($sldVRes < $epsilon)
+                         && ($sldWRes < $epsilon) ;
+  $sldConvergedNow = $sldFinishMaxIter || converged ;
+}
+
+$rule singleton(sldFinishSolution{n=0}), constraint(UNIVERSE) {
+  $sldFinishSolution{n=0} = false ;
+}
+$rule singleton(sldFinishSolution{n+1}<-sldConvergedNow{n}) {
+  $sldFinishSolution{n+1} = $sldConvergedNow{n} ;
+}
+
+$rule pointwise(sldSolution<-sldDisplacement{n}), conditional(sldFinishSolution{n}), constraint(geom_cells) {
+  $sldSolution = $sldDisplacement{n} ;
+}
+
+// ===========================================================================
+//  Residual print
+// ===========================================================================
+$type sldPrintFreq  param<bool> ;
+$type sldPrintHdr   param<bool> ;
+$rule singleton(sldPrintFreq<-$n,print_freq) { $sldPrintFreq = (($$n % $print_freq) == 0) ; }
+$rule singleton(sldPrintHdr<-$n)             { $sldPrintHdr  = ($$n == 0) ; }
+
+$rule singleton(OUTPUT<-epsilon,$n), conditional(sldPrintHdr), option(disable_threading) {
+  $[Once] {
+    std::cout << "Convergence criterion (epsilon): " << $epsilon << std::endl ;
+    std::cout << "Iter" << '\t' << "uRes" << '\t' << "vRes" << '\t' << "wRes" << std::endl ;
+  };
+}
+$rule singleton(OUTPUT<-sldURes,sldVRes,sldWRes,$n), conditional(sldPrintFreq), option(disable_threading) {
+  $[Once] {
+    std::cout << $$n << '\t' << $sldURes << '\t' << $sldVRes << '\t' << $sldWRes << std::endl ;
+  };
+}

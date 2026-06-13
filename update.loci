@@ -1,0 +1,18 @@
+#include <Loci.h>
+#include <iostream>
+
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  update.loci  --  advance the displacement field to the next outer iteration.
+//
+//  Under-relaxation is already applied IMPLICITLY in the matrix (sldSumFluxCfUR /
+//  sldBUR in displacement.loci), so sldDisplacementStar is already the relaxed update.
+//  Unlike SIMPLE there is no pressure correction step -- the advance is a plain
+//  hand-off.  (cf. SIMPLE/correction.loci, which additionally adds VelocityPrime.)
+// ===========================================================================
+
+$rule pointwise(sldDisplacement{n+1}<-sldDisplacementStar{n}), constraint(geom_cells) {
+  $sldDisplacement{n+1} = $sldDisplacementStar{n} ;
+}
