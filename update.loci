@@ -10,14 +10,14 @@ $include "solid.lh"
 //
 //  One segregated sweep is a fixed-point map G on the state x = (w, jump):
 //    w     sldDisplacement  on cells
-//    jump  sldDispJump      on traction faces (lagged w_f - w_C)
+//    jump  sldDispJump      on traction-type faces (lagged w_f - w_C)
 //  Both are lagged by the sweep, so both are mixed with the SAME coefficients:
 //     f_n = G(x_n) - x_n
 //     gamma = argmin || f_n - sum_j gamma_j dF_j ||
 //     x_{n+1} = G(x_n) - sum_j gamma_j dG_j
 //  dF_j, dG_j = differences of successive f and G over the last m sweeps.
 //  sldAndersonDepth = m (0 = plain sweep, max SLD_AA_MAX).
-//  The rule set appears twice: sldAAc* on cells, sldAAb* on traction faces.
+//  The rule set appears twice: sldAAc* on cells, sldAAb* on traction-type faces.
 // ===========================================================================
 
 const int SLD_AA_MAX = 20 ;
@@ -44,11 +44,11 @@ $rule unit(sldAASum), constraint(UNIVERSE) {
   for(int i=0;i<SLD_AA_NS;++i) $sldAASum[i] = 0. ;
 }
 
-// ----- traction faces: start from w_f = w_C -----
-$rule pointwise(sldDispJump{n=0}), constraint(sldTraction_BC) { $sldDispJump{n=0} = vect3d(0.,0.,0.) ; }
-$rule pointwise(sldAAbF<-sldDispJumpNew,sldDispJump), constraint(sldTraction_BC) { $sldAAbF = $sldDispJumpNew - $sldDispJump ; }
+// ----- traction-type faces: start from w_f = w_C -----
+$rule pointwise(sldDispJump{n=0}), constraint(sldNeumann_BC) { $sldDispJump{n=0} = vect3d(0.,0.,0.) ; }
+$rule pointwise(sldAAbF<-sldDispJumpNew,sldDispJump), constraint(sldNeumann_BC) { $sldAAbF = $sldDispJumpNew - $sldDispJump ; }
 // Shift the history and insert the newest difference in column 0.
-$rule pointwise(sldAAbDF,sldAAbDG<-sldAAbDFOld,sldAAbDGOld,sldAAbF,sldAAbFOld,sldDispJump,sldAAbXOld,sldAACols), constraint(sldTraction_BC) {
+$rule pointwise(sldAAbDF,sldAAbDG<-sldAAbDFOld,sldAAbDGOld,sldAAbF,sldAAbFOld,sldDispJump,sldAAbXOld,sldAACols), constraint(sldNeumann_BC) {
   const int m = $sldAACols ;
   for(int j=0;j<SLD_AA_MAX;++j) {
     if(j > 0 && j < m) { $sldAAbDF[j] = $sldAAbDFOld[j-1] ;  $sldAAbDG[j] = $sldAAbDGOld[j-1] ; }
@@ -59,16 +59,16 @@ $rule pointwise(sldAAbDF,sldAAbDG<-sldAAbDFOld,sldAAbDGOld,sldAAbF,sldAAbFOld,sl
     $sldAAbDG[0] = $sldAAbDF[0] + $sldDispJump - $sldAAbXOld ;
   }
 }
-$rule pointwise(sldAAbFOld{n=0},sldAAbXOld{n=0},sldAAbDFOld{n=0},sldAAbDGOld{n=0}), constraint(sldTraction_BC) {
+$rule pointwise(sldAAbFOld{n=0},sldAAbXOld{n=0},sldAAbDFOld{n=0},sldAAbDGOld{n=0}), constraint(sldNeumann_BC) {
   const vect3d z(0.,0.,0.) ;
   $sldAAbFOld{n=0} = z ;  $sldAAbXOld{n=0} = z ;
   for(int j=0;j<SLD_AA_MAX;++j) { $sldAAbDFOld{n=0}[j] = z ;  $sldAAbDGOld{n=0}[j] = z ; }
 }
-$rule pointwise(sldAAbFOld{n+1}<-sldAAbF{n}), constraint(sldTraction_BC)   { $sldAAbFOld{n+1}  = $sldAAbF{n} ; }
-$rule pointwise(sldAAbXOld{n+1}<-sldDispJump{n}), constraint(sldTraction_BC)   { $sldAAbXOld{n+1}  = $sldDispJump{n} ; }
-$rule pointwise(sldAAbDFOld{n+1}<-sldAAbDF{n}), constraint(sldTraction_BC) { $sldAAbDFOld{n+1} = $sldAAbDF{n} ; }
-$rule pointwise(sldAAbDGOld{n+1}<-sldAAbDG{n}), constraint(sldTraction_BC) { $sldAAbDGOld{n+1} = $sldAAbDG{n} ; }
-$rule apply(sldAASum<-sldAAbDF,sldAAbF,sldAACols)[Loci::Summation], constraint(sldTraction_BC) {
+$rule pointwise(sldAAbFOld{n+1}<-sldAAbF{n}), constraint(sldNeumann_BC)   { $sldAAbFOld{n+1}  = $sldAAbF{n} ; }
+$rule pointwise(sldAAbXOld{n+1}<-sldDispJump{n}), constraint(sldNeumann_BC)   { $sldAAbXOld{n+1}  = $sldDispJump{n} ; }
+$rule pointwise(sldAAbDFOld{n+1}<-sldAAbDF{n}), constraint(sldNeumann_BC) { $sldAAbDFOld{n+1} = $sldAAbDF{n} ; }
+$rule pointwise(sldAAbDGOld{n+1}<-sldAAbDG{n}), constraint(sldNeumann_BC) { $sldAAbDGOld{n+1} = $sldAAbDG{n} ; }
+$rule apply(sldAASum<-sldAAbDF,sldAAbF,sldAACols)[Loci::Summation], constraint(sldNeumann_BC) {
   const int m = $sldAACols ;
   if(m > 0) {
     sldAASys s ;
@@ -80,7 +80,7 @@ $rule apply(sldAASum<-sldAAbDF,sldAAbF,sldAACols)[Loci::Summation], constraint(s
     join($sldAASum,s) ;
   }
 }
-$rule pointwise(sldDispJump{n+1}<-sldDispJumpNew{n},sldAAbDG{n},sldAAGam{n},sldAACols{n}), constraint(sldTraction_BC) {
+$rule pointwise(sldDispJump{n+1}<-sldDispJumpNew{n},sldAAbDG{n},sldAAGam{n},sldAACols{n}), constraint(sldNeumann_BC) {
   vect3d x = $sldDispJumpNew{n} ;
   for(int j=0;j<$sldAACols{n};++j) x -= $sldAAGam{n}[j]*$sldAAbDG{n}[j] ;
   $sldDispJump{n+1} = x ;

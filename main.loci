@@ -6,6 +6,51 @@
 
 using namespace std ;
 
+// sldMixed treats an absent sldFix* as "free", so a misspelled option would be
+// dropped silently.  Reject anything it does not know.
+static void checkMixedBCOptions(fact_db &facts) {
+  param<options_list> bc_info ;
+  bc_info = facts.get_variable("boundary_conditions") ;
+  options_list::option_namelist nl = bc_info->getOptionNameList() ;
+  for(options_list::option_namelist::const_iterator li=nl.begin();li!=nl.end();++li) {
+    if(bc_info->getOptionValueType(*li) != Loci::FUNCTION) continue ;
+    string name ;
+    options_list::arg_list args ;
+    bc_info->getOption(*li,name,args) ;
+    if(name != "sldMixed") continue ;
+    options_list ol ;
+    ol.Input(args) ;
+    options_list::option_namelist on = ol.getOptionNameList() ;
+    for(options_list::option_namelist::const_iterator oi=on.begin();oi!=on.end();++oi)
+      if(*oi != "sldFixU" && *oi != "sldFixV" && *oi != "sldFixW" && *oi != "sldTWall") {
+        cerr << "sldMixed on " << *li << ": unknown option '" << *oi
+             << "' (use sldFixU, sldFixV, sldFixW, sldTWall)" << endl ;
+        Loci::Abort() ;
+      }
+  }
+}
+
+// sldNeumann_BC = faces of all BC types implemented in traction.loci.  Always
+// created, possibly empty.
+static void createNeumannConstraint(fact_db &facts) {
+  const char *types[3] = {"sldTraction_BC","sldPressure_BC","sldMixed_BC"} ;
+  constraint faces ;
+  faces = facts.get_variable("faces") ;
+  entitySet all ;
+  for(int i=0;i<3;++i) {
+    Loci::storeRepP sp = facts.get_variable(types[i]) ;
+    if(sp != 0) {
+      constraint c ;
+      c = sp ;
+      all += *c ;
+    }
+  }
+  constraint neumann ;
+  neumann = all ;
+  neumann.Rep()->setDomainKeySpace(faces.Rep()->getDomainKeySpace()) ;
+  facts.create_fact("sldNeumann_BC",neumann) ;
+}
+
 int main(int argc, char *argv[])
 {
   // Initialize Loci
@@ -84,6 +129,8 @@ int main(int argc, char *argv[])
     // Subroutine for parsing the .vars file input and setting up constraints
     // to apply BCs with the name of the assigned BC and with an appended "_BC"
     setupBoundaryConditions(facts) ;
+    checkMixedBCOptions(facts) ;
+    createNeumannConstraint(facts) ;
  
     // Subroutine for setting up the matrix data-structure that will be used by the  
     // linear system solver.   

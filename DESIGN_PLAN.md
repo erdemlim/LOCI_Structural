@@ -275,6 +275,8 @@ Python (`boundary.py`) → makale (§2.2) → LOCI eşlemesi:
 |---|---|---|
 | `fixed` (Dirichlet) | `w = w_B` | half-cell Dirichlet katsayısı diyagonale + `w_B` kaynağa. `wallBC.loci`'deki `boundaryNormalDistanceMag` + `fluxCfVisc`/`fluxVf` deseni |
 | `traction` (Neumann) | `t = t_B` | kuvveti doğrudan `b`'ye ekle: `b += t_B · S_f`. `pOutlet.loci` deseni (matris katkısı yok). Sınır değeri `w_f`, `t_B`'den çözülen `∂w/∂n` ile kurulur; `w_f = w_C` sınır hücresi gradyanını bozar |
+| `sldPressure(sldPWall=p)` | `t = −p n` (p>0 iter) | `traction.loci`; yüz normali ile kurulan traction |
+| `sldMixed(sldFixU=..,sldFixV=..,sldFixW=..,sldTWall=[..])` | verilen bileşenlerde `w_k = w_B,k`, diğerlerinde `t_k = t_B,k` (varsayılan 0) | `traction.loci`; sabit bileşen implicit, tepki kuvveti RHS'te. Bilinmeyen seçenek adı koşuyu durdurur |
 | `symmetry` | `w_n=0, ∂w_t/∂n=0` | `symmetryBC.loci` deseni. **Plane-strain için z-yüzlerine uygulanır** (w-bileşeni kilitlenir) |
 | `zero_gradient` | `∂w/∂n=0` | eksik komşu katkısı eklenmez |
 

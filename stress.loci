@@ -38,10 +38,27 @@ $rule pointwise(sldSigma_xx,sldSigma_yy,sldSigma_zz,sldSigma_xy,sldSigma_xz,sldS
                             + 3.*(sxy*sxy + sxz*sxz + syz*syz) ) ;
 }
 
-// Boundary face values for cell2node output (zero-order extrapolation from the
-// owning cell).  ci-> exists on every boundary face -> covers all BCs.
-$rule pointwise(sldSigma_xx_f<-ci->sldSigma_xx) { $sldSigma_xx_f = $ci->$sldSigma_xx ; }
-$rule pointwise(sldSigma_yy_f<-ci->sldSigma_yy) { $sldSigma_yy_f = $ci->$sldSigma_yy ; }
-$rule pointwise(sldSigma_xy_f<-ci->sldSigma_xy) { $sldSigma_xy_f = $ci->$sldSigma_xy ; }
-$rule pointwise(sldSigma_zz_f<-ci->sldSigma_zz) { $sldSigma_zz_f = $ci->$sldSigma_zz ; }
-$rule pointwise(sldSigma_vm_f<-ci->sldSigma_vm) { $sldSigma_vm_f = $ci->$sldSigma_vm ; }
+// Boundary face values for cell2node output, from the FACE gradient (cell gradient
+// with its normal part replaced by (w_f - w_C)/dn), so that sigma_f.n equals the
+// prescribed traction.  The in-plane part is still the cell value: extrapolating
+// it to the face was tried and amplifies the cell-to-cell noise of triangular
+// meshes (hole.vog), so resolve stress concentrations with the mesh instead.
+$rule pointwise(sldSigma_xx_f,sldSigma_yy_f,sldSigma_zz_f,sldSigma_xy_f,sldSigma_vm_f<-
+                gradv3d_f(sldDisplacement),sldMu,sldLambda), constraint(ci->geom_cells) {
+  const vect3d gu = $gradv3d_f(sldDisplacement).x ;
+  const vect3d gv = $gradv3d_f(sldDisplacement).y ;
+  const vect3d gw = $gradv3d_f(sldDisplacement).z ;
+  const real tr  = gu.x + gv.y + gw.z ;
+  const real sxx = 2.*$sldMu*gu.x + $sldLambda*tr ;
+  const real syy = 2.*$sldMu*gv.y + $sldLambda*tr ;
+  const real szz = 2.*$sldMu*gw.z + $sldLambda*tr ;
+  const real sxy = $sldMu*(gu.y + gv.x) ;
+  const real sxz = $sldMu*(gu.z + gw.x) ;
+  const real syz = $sldMu*(gv.z + gw.y) ;
+  $sldSigma_xx_f = sxx ;
+  $sldSigma_yy_f = syy ;
+  $sldSigma_zz_f = szz ;
+  $sldSigma_xy_f = sxy ;
+  $sldSigma_vm_f = std::sqrt( 0.5*( (sxx-syy)*(sxx-syy) + (syy-szz)*(syy-szz) + (szz-sxx)*(szz-sxx) )
+                              + 3.*(sxy*sxy + sxz*sxz + syz*syz) ) ;
+}
