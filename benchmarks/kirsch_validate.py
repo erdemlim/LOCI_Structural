@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Validate a plate-with-hole run against the analytic Kirsch solution.
 
-Reads a LOCI `extract -vtk` Volume.vtu with nodal stress fields sigma_xx,
-sigma_yy, sigma_xy and compares to the infinite-plate Kirsch field (far-field
+Reads a LOCI `extract -vtk` Volume.vtu with nodal stress fields sldSigma_xx,
+sldSigma_yy, sldSigma_xy and compares to the infinite-plate Kirsch field (far-field
 uniaxial tension sigma_inf in +x, hole radius a at the origin).
 
     python3 kirsch_validate.py hole_vtk.0/Volume.vtu [--a 1.0 --sigma 1e6]
@@ -25,7 +25,7 @@ def read_vtu(path):
         b = s + off; (nb,) = struct.unpack("<I", raw[b:b+4])
         return np.frombuffer(raw[b+4:b+4+nb], dtype="<f4")
     pos = blk(arr.get("Position", arr.get("pos", 0)), npts*3).reshape(-1, 3)
-    f = {k: blk(arr[k], npts) for k in ("sigma_xx", "sigma_yy", "sigma_xy") if k in arr}
+    f = {k: blk(arr[k], npts) for k in ("sldSigma_xx", "sldSigma_yy", "sldSigma_xy") if k in arr}
     return pos, f
 
 
@@ -43,11 +43,11 @@ def main():
     ap.add_argument("--sigma", type=float, default=1e6)
     g = ap.parse_args()
     pos, f = read_vtu(g.vtu)
-    if not {"sigma_xx", "sigma_yy", "sigma_xy"} <= set(f):
-        sys.exit("VTU missing stress fields (need sigma_xx, sigma_yy, sigma_xy).")
+    if not {"sldSigma_xx", "sldSigma_yy", "sldSigma_xy"} <= set(f):
+        sys.exit("VTU missing stress fields (need sldSigma_xx, sldSigma_yy, sldSigma_xy).")
     x, y = pos[:, 0], pos[:, 1]
     r = np.hypot(x, y); th = np.arctan2(y, x)
-    sxx, syy, sxy = f["sigma_xx"], f["sigma_yy"], f["sigma_xy"]
+    sxx, syy, sxy = f["sldSigma_xx"], f["sldSigma_yy"], f["sldSigma_xy"]
     # Cartesian -> polar
     c, sn = np.cos(th), np.sin(th)
     stt = sxx*sn*sn + syy*c*c - 2*sxy*sn*c      # sigma_theta_theta (LOCI)

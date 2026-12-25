@@ -30,13 +30,20 @@ $rule singleton(sldLambda<-sldE,sldNu) {
 }
 
 // ----- body force (force per unit volume); default none -----
-$rule default(sldBodyForce) {
-  $sldBodyForce = vect3d(0.0, 0.0, 0.0) ;
+// Read per component: a param<vect3d> cannot be parsed from .vars.
+$rule default(sldBodyForceX) { $sldBodyForceX = 0.0 ; }
+$rule default(sldBodyForceY) { $sldBodyForceY = 0.0 ; }
+$rule default(sldBodyForceZ) { $sldBodyForceZ = 0.0 ; }
+$rule singleton(sldBodyForce<-sldBodyForceX,sldBodyForceY,sldBodyForceZ) {
+  $sldBodyForce = vect3d($sldBodyForceX,$sldBodyForceY,$sldBodyForceZ) ;
 }
 
 // ----- solver controls -----
 $rule default(sldURelax) {
-  $sldURelax = 0.7 ;
+  $sldURelax = 0.99 ;   // 1.0 is faster for nu <~ 0.3; keep < 1 near nu = 0.5
+}
+$rule default(sldAndersonDepth) {
+  $sldAndersonDepth = 20 ;
 }
 $rule default(epsilon) {
   $epsilon = 1.0e-6 ;

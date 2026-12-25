@@ -13,7 +13,6 @@ $include "solid.lh"
 // ===========================================================================
 
 $type sldMomImbOffDiag store<vect3d> ;
-$type sldMomImbalance  store<vect3d> ;
 
 $rule unit(sldMomImbOffDiag), constraint(geom_cells) {
   $sldMomImbOffDiag = vect3d(0.,0.,0.) ;

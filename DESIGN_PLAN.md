@@ -75,6 +75,11 @@ convergenceCheck    →   normalize edilmiş rezidüeller + collapse
 kaynaklar en güncel `w{n}`'den hesaplanır (Gauss-Seidel tarzı segregated sweep,
 Python `solver.py`'deki dış döngüyle aynı mantık).
 
+> **Hızlandırma (2026-12):** lineer sistemler düzeltme formunda çözülür (`δw`, RHS =
+> rezidüel; `ksp_rtol` ~1e-2 yeter) ve dış döngü Anderson ile hızlandırılır
+> (`update.loci`, `sldAndersonDepth`). Durum vektörü `(w, sldDispJump)`'tır: `{n}`'de
+> geciktirilen yeni bir alan eklenirse o da aynı katsayılarla karıştırılmalıdır.
+
 > Not (Python ile fark): Python her dış iterasyonda u çözüp **relax edip sonra** v'yi
 > güncel u'dan kuruyor (`solver.py`). LOCI `{n}` modelinde üç bileşen aynı `{n}`'de
 > `w{n}`'den beslenir; bu Jacobi-tarzıdır ve yakınsama biraz farklı olur ama aynı
@@ -269,7 +274,7 @@ Python (`boundary.py`) → makale (§2.2) → LOCI eşlemesi:
 | BC | Fizik | LOCI ele alış (referans dosya) |
 |---|---|---|
 | `fixed` (Dirichlet) | `w = w_B` | half-cell Dirichlet katsayısı diyagonale + `w_B` kaynağa. `wallBC.loci`'deki `boundaryNormalDistanceMag` + `fluxCfVisc`/`fluxVf` deseni |
-| `traction` (Neumann) | `t = t_B` | kuvveti doğrudan `b`'ye ekle: `b += t_B · S_f`. `pOutlet.loci` deseni (matris katkısı yok) |
+| `traction` (Neumann) | `t = t_B` | kuvveti doğrudan `b`'ye ekle: `b += t_B · S_f`. `pOutlet.loci` deseni (matris katkısı yok). Sınır değeri `w_f`, `t_B`'den çözülen `∂w/∂n` ile kurulur; `w_f = w_C` sınır hücresi gradyanını bozar |
 | `symmetry` | `w_n=0, ∂w_t/∂n=0` | `symmetryBC.loci` deseni. **Plane-strain için z-yüzlerine uygulanır** (w-bileşeni kilitlenir) |
 | `zero_gradient` | `∂w/∂n=0` | eksik komşu katkısı eklenmez |
 

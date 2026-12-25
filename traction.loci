@@ -7,7 +7,7 @@ $include "solid.lh"
 
 // ===========================================================================
 //  traction.loci  --  Neumann (prescribed-traction) boundary, t = t_B.
-//  .vars:  BC_x = traction(sldTWall=[tx,ty,tz])     (traction = force / area, Pa)
+//  .vars:  BC_x = sldTraction(sldTWall=[tx,ty,tz])     (traction = force / area, Pa)
 //
 //  Appendix eqn 23 (traction-known branch): the boundary face force T_b is
 //  replaced by the prescribed value t_B * Sb and added directly to the RHS;
@@ -28,9 +28,29 @@ $rule pointwise(sldTWall<-BC_options), constraint(sldTWall_BCoption) {
   $BC_options.getOptionUnits("sldTWall","Pa",$sldTWall) ;
 }
 
-// Boundary displacement: zero-order extrapolation (for output / gradients)
-$rule pointwise(sldDisplacement_f<-ci->sldDisplacement), constraint(sldTraction_BC) {
-  $sldDisplacement_f = $ci->$sldDisplacement ;
+// Boundary displacement consistent with the prescribed traction.  It feeds the
+// cell gradients (stress, transpose, dilatation), so a plain w_f = w_C corrupts
+// the whole boundary cell.  Write grad w = G_t + q (x) n, with G_t the tangential
+// part of the cell gradient and q = dw/dn, and solve for q:
+//    t_B = mu q + (mu+lambda)(q.n) n + mu G_t^T.n + lambda tr(G_t) n
+//    w_f = w_C + jump ,   jump = G_t.d + (d.n) q ,   d = facecenter - cellcenter
+// The cell gradient itself depends on w_f, so w_f uses the lagged sldDispJump and
+// sldDispJumpNew is handed to the next iteration (update.loci).
+$rule pointwise(sldDisplacement_f<-ci->sldDisplacement,sldDispJump), constraint(sldTraction_BC) {
+  $sldDisplacement_f = $ci->$sldDisplacement + $sldDispJump ;
+}
+$rule pointwise(sldDispJumpNew<-ci->gradv3d(sldDisplacement),area,distanceVec,
+                ref->sldTWall,sldMu,sldLambda), constraint(sldTraction_BC) {
+  const vect3d n = $area.n ;
+  const vect3d d = $distanceVec ;
+  const vect3d gu = $ci->$gradv3d(sldDisplacement).x - dot($ci->$gradv3d(sldDisplacement).x,n)*n ;
+  const vect3d gv = $ci->$gradv3d(sldDisplacement).y - dot($ci->$gradv3d(sldDisplacement).y,n)*n ;
+  const vect3d gw = $ci->$gradv3d(sldDisplacement).z - dot($ci->$gradv3d(sldDisplacement).z,n)*n ;
+  const vect3d r  = $ref->$sldTWall - $sldMu*(n.x*gu + n.y*gv + n.z*gw)
+                  - $sldLambda*(gu.x + gv.y + gw.z)*n ;
+  const real   qn = dot(r,n)/(2.*$sldMu + $sldLambda) ;
+  const vect3d q  = (r - ($sldMu + $sldLambda)*qn*n)/$sldMu ;
+  $sldDispJumpNew = vect3d(dot(gu,d),dot(gv,d),dot(gw,d)) + dot(d,n)*q ;
 }
 $rule pointwise(sldUDisp_f<-sldDisplacement_f), constraint(sldTraction_BC) { $sldUDisp_f = $sldDisplacement_f[0] ; }
 $rule pointwise(sldVDisp_f<-sldDisplacement_f), constraint(sldTraction_BC) { $sldVDisp_f = $sldDisplacement_f[1] ; }

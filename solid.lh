@@ -23,6 +23,8 @@ $type sldWDisp store<real> ;
 
 // boundary / face values
 $type sldDisplacement_f store<vect3d> ;
+$type sldDispJump    store<vect3d> ;  // traction faces: lagged w_f - w_C
+$type sldDispJumpNew store<vect3d> ;
 $type sldUDisp_f store<real> ;
 $type sldVDisp_f store<real> ;
 $type sldWDisp_f store<real> ;
@@ -34,12 +36,16 @@ $type sldE      param<real> ;
 $type sldNu     param<real> ;
 $type sldMu     param<real> ;     // Lame mu (shear modulus)
 $type sldLambda param<real> ;     // Lame lambda
-$type sldBodyForce param<vect3d> ; // f, force per unit volume
+$type sldBodyForceX param<real> ;  // f components, read from .vars
+$type sldBodyForceY param<real> ;
+$type sldBodyForceZ param<real> ;
+$type sldBodyForce param<vect3d> ; // f, force per unit volume (assembled)
 
 // ===========================================================================
 //  Solver controls  (sldURelax structural; the rest are SHARED/kept)
 // ===========================================================================
 $type sldURelax   param<real> ;
+$type sldAndersonDepth param<int> ;   // Anderson history length (0 = off)
 $type stop_iter   param<int> ;
 $type print_freq  param<int> ;
 $type plot_freq   param<int> ;
@@ -94,7 +100,7 @@ $type sldSumShear2ndPart store<vect3d> ;
 $type sldDilatation   store<vect3d> ;   // dilatation term lambda(div w)
 $type sldSumDilatation store<vect3d> ;
 $type sldB   store<vect3d> ;            // explicit RHS
-$type sldBUR store<vect3d> ;            // under-relaxed RHS
+$type sldMomImbalance store<vect3d> ;   // unrelaxed residual b - A w
 $type sldUStar store<real> ;
 $type sldVStar store<real> ;
 $type sldWStar store<real> ;
@@ -116,10 +122,14 @@ $type sldSigma_xx store<real> ;
 $type sldSigma_yy store<real> ;
 $type sldSigma_zz store<real> ;
 $type sldSigma_xy store<real> ;
+$type sldSigma_xz store<real> ;
+$type sldSigma_yz store<real> ;
 $type sldSigma_vm store<real> ;
 $type sldSigma_xx_f store<real> ;
 $type sldSigma_yy_f store<real> ;
 $type sldSigma_xy_f store<real> ;
+$type sldSigma_zz_f store<real> ;
+$type sldSigma_vm_f store<real> ;
 
 // ===========================================================================
 //  Convergence / collapse (convergenceCheck.loci)

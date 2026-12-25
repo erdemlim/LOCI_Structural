@@ -12,25 +12,30 @@ $include "solid.lh"
 //  (needs the boundary face values sldUDisp_f/sldVDisp_f/sldWDisp_f from the BCs).
 // ===========================================================================
 
-$rule pointwise(sldSigma_xx,sldSigma_yy,sldSigma_zz,sldSigma_xy,sldSigma_vm<-
+$rule pointwise(sldSigma_xx,sldSigma_yy,sldSigma_zz,sldSigma_xy,sldSigma_xz,sldSigma_yz,sldSigma_vm<-
                 grads(sldUDisp),grads(sldVDisp),grads(sldWDisp),sldMu,sldLambda),
   constraint(geom_cells) {
   const real exx = $grads(sldUDisp).x ;
   const real eyy = $grads(sldVDisp).y ;
   const real ezz = $grads(sldWDisp).z ;
   const real exy = 0.5*($grads(sldUDisp).y + $grads(sldVDisp).x) ;
+  const real exz = 0.5*($grads(sldUDisp).z + $grads(sldWDisp).x) ;
+  const real eyz = 0.5*($grads(sldVDisp).z + $grads(sldWDisp).y) ;
   const real tr  = exx + eyy + ezz ;
 
   $sldSigma_xx = 2.*$sldMu*exx + $sldLambda*tr ;
   $sldSigma_yy = 2.*$sldMu*eyy + $sldLambda*tr ;
   $sldSigma_zz = 2.*$sldMu*ezz + $sldLambda*tr ;
   $sldSigma_xy = 2.*$sldMu*exy ;
+  $sldSigma_xz = 2.*$sldMu*exz ;
+  $sldSigma_yz = 2.*$sldMu*eyz ;
 
-  const real sxx = $sldSigma_xx, syy = $sldSigma_yy, szz = $sldSigma_zz, sxy = $sldSigma_xy ;
+  const real sxx = $sldSigma_xx, syy = $sldSigma_yy, szz = $sldSigma_zz ;
+  const real sxy = $sldSigma_xy, sxz = $sldSigma_xz, syz = $sldSigma_yz ;
   $sldSigma_vm = std::sqrt( 0.5*( (sxx-syy)*(sxx-syy)
                                 + (syy-szz)*(syy-szz)
                                 + (szz-sxx)*(szz-sxx) )
-                            + 3.*sxy*sxy ) ;
+                            + 3.*(sxy*sxy + sxz*sxz + syz*syz) ) ;
 }
 
 // Boundary face values for cell2node output (zero-order extrapolation from the
@@ -38,3 +43,5 @@ $rule pointwise(sldSigma_xx,sldSigma_yy,sldSigma_zz,sldSigma_xy,sldSigma_vm<-
 $rule pointwise(sldSigma_xx_f<-ci->sldSigma_xx) { $sldSigma_xx_f = $ci->$sldSigma_xx ; }
 $rule pointwise(sldSigma_yy_f<-ci->sldSigma_yy) { $sldSigma_yy_f = $ci->$sldSigma_yy ; }
 $rule pointwise(sldSigma_xy_f<-ci->sldSigma_xy) { $sldSigma_xy_f = $ci->$sldSigma_xy ; }
+$rule pointwise(sldSigma_zz_f<-ci->sldSigma_zz) { $sldSigma_zz_f = $ci->$sldSigma_zz ; }
+$rule pointwise(sldSigma_vm_f<-ci->sldSigma_vm) { $sldSigma_vm_f = $ci->$sldSigma_vm ; }

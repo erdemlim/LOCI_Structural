@@ -15,9 +15,9 @@ $include "solid.lh"
 
 // ===========================================================================
 //  plot.loci  --  HDF5 grid + nodal field output for `extract`.
-//  Emits exactly 5 SCALAR fields (extract -vtk cap), stress first so it always
-//  survives: sldSigma_xx, sldSigma_yy, sldSigma_xy, sldUDisp, sldVDisp, plus the
-//  sldDisplacement vector.  (wDisp ~ 0 in plane strain, dropped.)
+//  Scalars: sldSigma_xx, _yy, _zz, _xy, _vm, sldUDisp, sldVDisp, plus the
+//  sldDisplacement vector.  `extract -vtk` takes at most 5 scalars per call, so
+//  name the ones you want:  extract -vtk <case> <iter> sldSigma_vm sldUDisp ...
 // ===========================================================================
 
 $type sldDoPlot       param<bool> ;
@@ -168,6 +168,14 @@ $rule pointwise(OUTPUT<-cell2node(sldSigma_yy),sldPlotPostfix,modelName),
 $rule pointwise(OUTPUT<-cell2node(sldSigma_xy),sldPlotPostfix,modelName),
   constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
   dump_scalar(seq,$cell2node(sldSigma_xy),*$sldPlotPostfix,*$modelName,"sca","sldSigma_xy") ;
+} ;
+$rule pointwise(OUTPUT<-cell2node(sldSigma_zz),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_scalar(seq,$cell2node(sldSigma_zz),*$sldPlotPostfix,*$modelName,"sca","sldSigma_zz") ;
+} ;
+$rule pointwise(OUTPUT<-cell2node(sldSigma_vm),sldPlotPostfix,modelName),
+  constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_scalar(seq,$cell2node(sldSigma_vm),*$sldPlotPostfix,*$modelName,"sca","sldSigma_vm") ;
 } ;
 $rule pointwise(OUTPUT<-cell2node(sldUDisp),sldPlotPostfix,modelName),
   constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {

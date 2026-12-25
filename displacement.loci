@@ -141,15 +141,12 @@ $rule pointwise(sldB<-sldSumFluxVf, sldSumShear2ndPart, sldSumDilatation, sldSum
   $sldB = $sldSumFluxVf + $sldSumShear2ndPart + $sldSumDilatation + $sldBodyForce*$vol - $sldSumDcorr ;
 }
 
-// Under-relaxed RHS
-$rule pointwise(sldBUR<-sldB, sldURelax, sldSumFluxCfUR, sldDisplacement) {
-  $sldBUR[0] = $sldB[0] + (1.0 - $sldURelax)*$sldSumFluxCfUR[0]*$sldDisplacement[0] ;
-  $sldBUR[1] = $sldB[1] + (1.0 - $sldURelax)*$sldSumFluxCfUR[1]*$sldDisplacement[1] ;
-  $sldBUR[2] = $sldB[2] + (1.0 - $sldURelax)*$sldSumFluxCfUR[2]*$sldDisplacement[2] ;
-}
-
 // ===========================================================================
 //  Three scalar linear systems  (L+D+U)x = B,  one per displacement component.
+//  Solved in CORRECTION form: x = dw, B = unrelaxed imbalance sldMomImbalance,
+//  D = a_C/sldURelax.  Algebraically identical to solving for w with the usual
+//  under-relaxed RHS, but the inner tolerance is then relative to the current
+//  residual, so a loose ksp_rtol (~1e-2) no longer stalls the outer loop.
 // ===========================================================================
 $type sldUInt_B store<real> ;  $type sldUInt_D store<real> ;  $type sldUInt_L store<real> ;  $type sldUInt_U store<real> ;
 $type sldVInt_B store<real> ;  $type sldVInt_D store<real> ;  $type sldVInt_L store<real> ;  $type sldVInt_U store<real> ;
@@ -157,17 +154,17 @@ $type sldWInt_B store<real> ;  $type sldWInt_D store<real> ;  $type sldWInt_L st
 $type sldUInt store<real> ;    $type sldVInt store<real> ;    $type sldWInt store<real> ;
 
 // x-system
-$rule pointwise(sldUInt_B<-sldBUR)          { $sldUInt_B = $sldBUR[0] ; }
+$rule pointwise(sldUInt_B<-sldMomImbalance) { $sldUInt_B = $sldMomImbalance[0] ; }
 $rule pointwise(sldUInt_D<-sldSumFluxCfUR)  { $sldUInt_D = $sldSumFluxCfUR[0] ; }
 $rule pointwise(sldUInt_U<-sldFluxFf)       { $sldUInt_U = $sldFluxFf[0] ; }
 $rule pointwise(sldUInt_L<-sldFluxFf)       { $sldUInt_L = $sldFluxFf[0] ; }
 // y-system
-$rule pointwise(sldVInt_B<-sldBUR)          { $sldVInt_B = $sldBUR[1] ; }
+$rule pointwise(sldVInt_B<-sldMomImbalance) { $sldVInt_B = $sldMomImbalance[1] ; }
 $rule pointwise(sldVInt_D<-sldSumFluxCfUR)  { $sldVInt_D = $sldSumFluxCfUR[1] ; }
 $rule pointwise(sldVInt_U<-sldFluxFf)       { $sldVInt_U = $sldFluxFf[1] ; }
 $rule pointwise(sldVInt_L<-sldFluxFf)       { $sldVInt_L = $sldFluxFf[1] ; }
 // z-system
-$rule pointwise(sldWInt_B<-sldBUR)          { $sldWInt_B = $sldBUR[2] ; }
+$rule pointwise(sldWInt_B<-sldMomImbalance) { $sldWInt_B = $sldMomImbalance[2] ; }
 $rule pointwise(sldWInt_D<-sldSumFluxCfUR)  { $sldWInt_D = $sldSumFluxCfUR[2] ; }
 $rule pointwise(sldWInt_U<-sldFluxFf)       { $sldWInt_U = $sldFluxFf[2] ; }
 $rule pointwise(sldWInt_L<-sldFluxFf)       { $sldWInt_L = $sldFluxFf[2] ; }
@@ -196,9 +193,9 @@ $rule pointwise(sldUStar<-petscScalarSolve(sldUInt)),constraint(geom_cells,fluid
 $rule pointwise(sldVStar<-petscScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverpetsc) { $sldVStar = $petscScalarSolve(sldVInt) ; }
 $rule pointwise(sldWStar<-petscScalarSolve(sldWInt)),constraint(geom_cells,fluidLinearSolverpetsc) { $sldWStar = $petscScalarSolve(sldWInt) ; }
 
-// Pack the relaxed solve result into the intermediate displacement vector
-$rule pointwise(sldDisplacementStar<-sldUStar, sldVStar, sldWStar) {
-  $sldDisplacementStar = vect3d($sldUStar, $sldVStar, $sldWStar) ;
+// Add the correction to get the intermediate displacement vector
+$rule pointwise(sldDisplacementStar<-sldDisplacement, sldUStar, sldVStar, sldWStar) {
+  $sldDisplacementStar = $sldDisplacement + vect3d($sldUStar, $sldVStar, $sldWStar) ;
 }
 
 // Map the fluidLinearSolver string to the corresponding constraint

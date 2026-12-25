@@ -2,7 +2,7 @@
 """Validate a uniaxial-tension run against the exact plane-strain analytic field.
 
 Reads a LOCI `extract -vtk` Volume.vtu (appended raw Float32, nodal cell2node
-fields uDisp/vDisp) and compares the centreline u(x) to  u = exx * x.
+fields sldUDisp/sldVDisp) and compares the centreline u(x) to  u = exx * x.
 
 Usage:
     python3 validate_uniaxial.py bar_uniaxial_vtk.0/Volume.vtu \
@@ -32,8 +32,8 @@ def read_vtu(path):
 
     pos_off = arrays.get("Position", arrays.get("pos", (0, 3)))[0]
     pos = block(pos_off, npts * 3).reshape(-1, 3)
-    u = block(arrays["uDisp"][0], npts)
-    v = block(arrays["vDisp"][0], npts) if "vDisp" in arrays else None
+    u = block(arrays["sldUDisp"][0], npts)
+    v = block(arrays["sldVDisp"][0], npts) if "sldVDisp" in arrays else None
     return pos, u, v
 
 
@@ -66,7 +66,7 @@ def main():
           f"   rel.err = {100*(us[-1]-exx*xs[-1])/(exx*xs[-1]):+.2f}%")
     print(f"centreline max rel.err = {100*relerr.max():.2f}%   mean = {100*relerr.mean():.2f}%")
     if v is not None:
-        print(f"vDisp range = [{v.min():.3e}, {v.max():.3e}]   (analytic |eyy|*H/2 = {abs(eyy)*(y.max()-ymid):.3e})")
+        print(f"sldVDisp range = [{v.min():.3e}, {v.max():.3e}]   (analytic |eyy|*H/2 = {abs(eyy)*(y.max()-ymid):.3e})")
 
 
 if __name__ == "__main__":

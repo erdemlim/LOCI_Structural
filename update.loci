@@ -1,18 +1,159 @@
 #include <Loci.h>
+#include <cmath>
 #include <iostream>
 
 $include "FVM.lh"
 $include "solid.lh"
 
 // ===========================================================================
-//  update.loci  --  advance the displacement field to the next outer iteration.
+//  update.loci  --  advance {n} -> {n+1}, with Anderson acceleration.
 //
-//  Under-relaxation is already applied IMPLICITLY in the matrix (sldSumFluxCfUR /
-//  sldBUR in displacement.loci), so sldDisplacementStar is already the relaxed update.
-//  Unlike SIMPLE there is no pressure correction step -- the advance is a plain
-//  hand-off.  (cf. SIMPLE/correction.loci, which additionally adds VelocityPrime.)
+//  One segregated sweep is a fixed-point map G on the state x = (w, jump):
+//    w     sldDisplacement  on cells
+//    jump  sldDispJump      on traction faces (lagged w_f - w_C)
+//  Both are lagged by the sweep, so both are mixed with the SAME coefficients:
+//     f_n = G(x_n) - x_n
+//     gamma = argmin || f_n - sum_j gamma_j dF_j ||
+//     x_{n+1} = G(x_n) - sum_j gamma_j dG_j
+//  dF_j, dG_j = differences of successive f and G over the last m sweeps.
+//  sldAndersonDepth = m (0 = plain sweep, max SLD_AA_MAX).
+//  The rule set appears twice: sldAAc* on cells, sldAAb* on traction faces.
 // ===========================================================================
 
-$rule pointwise(sldDisplacement{n+1}<-sldDisplacementStar{n}), constraint(geom_cells) {
-  $sldDisplacement{n+1} = $sldDisplacementStar{n} ;
+const int SLD_AA_MAX = 20 ;
+const int SLD_AA_NS  = SLD_AA_MAX*(SLD_AA_MAX+1) ;   // Gram matrix + rhs
+typedef Loci::Array<vect3d,SLD_AA_MAX> sldAAVec ;
+typedef Loci::Array<real,SLD_AA_NS>    sldAASys ;
+typedef Loci::Array<real,SLD_AA_MAX>   sldAACoef ;
+
+$type sldAACols param<int> ;
+$type sldAASum  param<sldAASys> ;
+$type sldAAGam  param<sldAACoef> ;
+$type sldAAcF store<vect3d> ;  $type sldAAcFOld store<vect3d> ;  $type sldAAcXOld store<vect3d> ;
+$type sldAAcDF store<sldAAVec> ;  $type sldAAcDFOld store<sldAAVec> ;
+$type sldAAcDG store<sldAAVec> ;  $type sldAAcDGOld store<sldAAVec> ;
+$type sldAAbF store<vect3d> ;  $type sldAAbFOld store<vect3d> ;  $type sldAAbXOld store<vect3d> ;
+$type sldAAbDF store<sldAAVec> ;  $type sldAAbDFOld store<sldAAVec> ;
+$type sldAAbDG store<sldAAVec> ;  $type sldAAbDGOld store<sldAAVec> ;
+
+// Columns available: none in the first sweep.
+$rule singleton(sldAACols<-$n,sldAndersonDepth) {
+  $sldAACols = std::max(0,std::min($$n,std::min($sldAndersonDepth,SLD_AA_MAX))) ;
+}
+$rule unit(sldAASum), constraint(UNIVERSE) {
+  for(int i=0;i<SLD_AA_NS;++i) $sldAASum[i] = 0. ;
+}
+
+// ----- traction faces: start from w_f = w_C -----
+$rule pointwise(sldDispJump{n=0}), constraint(sldTraction_BC) { $sldDispJump{n=0} = vect3d(0.,0.,0.) ; }
+$rule pointwise(sldAAbF<-sldDispJumpNew,sldDispJump), constraint(sldTraction_BC) { $sldAAbF = $sldDispJumpNew - $sldDispJump ; }
+// Shift the history and insert the newest difference in column 0.
+$rule pointwise(sldAAbDF,sldAAbDG<-sldAAbDFOld,sldAAbDGOld,sldAAbF,sldAAbFOld,sldDispJump,sldAAbXOld,sldAACols), constraint(sldTraction_BC) {
+  const int m = $sldAACols ;
+  for(int j=0;j<SLD_AA_MAX;++j) {
+    if(j > 0 && j < m) { $sldAAbDF[j] = $sldAAbDFOld[j-1] ;  $sldAAbDG[j] = $sldAAbDGOld[j-1] ; }
+    else               { $sldAAbDF[j] = vect3d(0.,0.,0.) ;  $sldAAbDG[j] = vect3d(0.,0.,0.) ; }
+  }
+  if(m > 0) {
+    $sldAAbDF[0] = $sldAAbF - $sldAAbFOld ;
+    $sldAAbDG[0] = $sldAAbDF[0] + $sldDispJump - $sldAAbXOld ;
+  }
+}
+$rule pointwise(sldAAbFOld{n=0},sldAAbXOld{n=0},sldAAbDFOld{n=0},sldAAbDGOld{n=0}), constraint(sldTraction_BC) {
+  const vect3d z(0.,0.,0.) ;
+  $sldAAbFOld{n=0} = z ;  $sldAAbXOld{n=0} = z ;
+  for(int j=0;j<SLD_AA_MAX;++j) { $sldAAbDFOld{n=0}[j] = z ;  $sldAAbDGOld{n=0}[j] = z ; }
+}
+$rule pointwise(sldAAbFOld{n+1}<-sldAAbF{n}), constraint(sldTraction_BC)   { $sldAAbFOld{n+1}  = $sldAAbF{n} ; }
+$rule pointwise(sldAAbXOld{n+1}<-sldDispJump{n}), constraint(sldTraction_BC)   { $sldAAbXOld{n+1}  = $sldDispJump{n} ; }
+$rule pointwise(sldAAbDFOld{n+1}<-sldAAbDF{n}), constraint(sldTraction_BC) { $sldAAbDFOld{n+1} = $sldAAbDF{n} ; }
+$rule pointwise(sldAAbDGOld{n+1}<-sldAAbDG{n}), constraint(sldTraction_BC) { $sldAAbDGOld{n+1} = $sldAAbDG{n} ; }
+$rule apply(sldAASum<-sldAAbDF,sldAAbF,sldAACols)[Loci::Summation], constraint(sldTraction_BC) {
+  const int m = $sldAACols ;
+  if(m > 0) {
+    sldAASys s ;
+    for(int i=0;i<SLD_AA_NS;++i) s[i] = 0. ;
+    for(int i=0;i<m;++i) {
+      for(int j=0;j<=i;++j) s[i*SLD_AA_MAX+j] = dot($sldAAbDF[i],$sldAAbDF[j]) ;
+      s[SLD_AA_MAX*SLD_AA_MAX+i] = dot($sldAAbDF[i],$sldAAbF) ;
+    }
+    join($sldAASum,s) ;
+  }
+}
+$rule pointwise(sldDispJump{n+1}<-sldDispJumpNew{n},sldAAbDG{n},sldAAGam{n},sldAACols{n}), constraint(sldTraction_BC) {
+  vect3d x = $sldDispJumpNew{n} ;
+  for(int j=0;j<$sldAACols{n};++j) x -= $sldAAGam{n}[j]*$sldAAbDG{n}[j] ;
+  $sldDispJump{n+1} = x ;
+}
+
+// ----- cells -----
+$rule pointwise(sldAAcF<-sldDisplacementStar,sldDisplacement), constraint(geom_cells) { $sldAAcF = $sldDisplacementStar - $sldDisplacement ; }
+// Shift the history and insert the newest difference in column 0.
+$rule pointwise(sldAAcDF,sldAAcDG<-sldAAcDFOld,sldAAcDGOld,sldAAcF,sldAAcFOld,sldDisplacement,sldAAcXOld,sldAACols), constraint(geom_cells) {
+  const int m = $sldAACols ;
+  for(int j=0;j<SLD_AA_MAX;++j) {
+    if(j > 0 && j < m) { $sldAAcDF[j] = $sldAAcDFOld[j-1] ;  $sldAAcDG[j] = $sldAAcDGOld[j-1] ; }
+    else               { $sldAAcDF[j] = vect3d(0.,0.,0.) ;  $sldAAcDG[j] = vect3d(0.,0.,0.) ; }
+  }
+  if(m > 0) {
+    $sldAAcDF[0] = $sldAAcF - $sldAAcFOld ;
+    $sldAAcDG[0] = $sldAAcDF[0] + $sldDisplacement - $sldAAcXOld ;
+  }
+}
+$rule pointwise(sldAAcFOld{n=0},sldAAcXOld{n=0},sldAAcDFOld{n=0},sldAAcDGOld{n=0}), constraint(geom_cells) {
+  const vect3d z(0.,0.,0.) ;
+  $sldAAcFOld{n=0} = z ;  $sldAAcXOld{n=0} = z ;
+  for(int j=0;j<SLD_AA_MAX;++j) { $sldAAcDFOld{n=0}[j] = z ;  $sldAAcDGOld{n=0}[j] = z ; }
+}
+$rule pointwise(sldAAcFOld{n+1}<-sldAAcF{n}), constraint(geom_cells)   { $sldAAcFOld{n+1}  = $sldAAcF{n} ; }
+$rule pointwise(sldAAcXOld{n+1}<-sldDisplacement{n}), constraint(geom_cells)   { $sldAAcXOld{n+1}  = $sldDisplacement{n} ; }
+$rule pointwise(sldAAcDFOld{n+1}<-sldAAcDF{n}), constraint(geom_cells) { $sldAAcDFOld{n+1} = $sldAAcDF{n} ; }
+$rule pointwise(sldAAcDGOld{n+1}<-sldAAcDG{n}), constraint(geom_cells) { $sldAAcDGOld{n+1} = $sldAAcDG{n} ; }
+$rule apply(sldAASum<-sldAAcDF,sldAAcF,sldAACols)[Loci::Summation], constraint(geom_cells) {
+  const int m = $sldAACols ;
+  if(m > 0) {
+    sldAASys s ;
+    for(int i=0;i<SLD_AA_NS;++i) s[i] = 0. ;
+    for(int i=0;i<m;++i) {
+      for(int j=0;j<=i;++j) s[i*SLD_AA_MAX+j] = dot($sldAAcDF[i],$sldAAcDF[j]) ;
+      s[SLD_AA_MAX*SLD_AA_MAX+i] = dot($sldAAcDF[i],$sldAAcF) ;
+    }
+    join($sldAASum,s) ;
+  }
+}
+$rule pointwise(sldDisplacement{n+1}<-sldDisplacementStar{n},sldAAcDG{n},sldAAGam{n},sldAACols{n}), constraint(geom_cells) {
+  vect3d x = $sldDisplacementStar{n} ;
+  for(int j=0;j<$sldAACols{n};++j) x -= $sldAAGam{n}[j]*$sldAAcDG{n}[j] ;
+  $sldDisplacement{n+1} = x ;
+}
+
+// Scaled Cholesky, newest column first; stop at the first (nearly) dependent column.
+$rule singleton(sldAAGam<-sldAASum,sldAACols) {
+  const int M = SLD_AA_MAX ;
+  real L[SLD_AA_MAX][SLD_AA_MAX], y[SLD_AA_MAX], d[SLD_AA_MAX] ;
+  for(int i=0;i<M;++i) $sldAAGam[i] = 0. ;
+  int k = 0 ;
+  for(;k<$sldAACols;++k) {
+    const real akk = $sldAASum[k*M+k] ;
+    if(!(akk > 0.)) break ;
+    d[k] = std::sqrt(akk) ;
+    real piv = 1. ;
+    for(int j=0;j<k;++j) {
+      real v = $sldAASum[k*M+j]/(d[k]*d[j]) ;
+      for(int l=0;l<j;++l) v -= L[k][l]*L[j][l] ;
+      L[k][j] = v/L[j][j] ;
+      piv -= L[k][j]*L[k][j] ;
+    }
+    if(piv < 1e-12) break ;
+    L[k][k] = std::sqrt(piv) ;
+    real v = $sldAASum[M*M+k]/d[k] ;
+    for(int l=0;l<k;++l) v -= L[k][l]*y[l] ;
+    y[k] = v/L[k][k] ;
+  }
+  for(int i=k-1;i>=0;--i) {
+    real v = y[i] ;
+    for(int l=i+1;l<k;++l) v -= L[l][i]*y[l] ;
+    y[i] = v/L[i][i] ;
+    $sldAAGam[i] = y[i]/d[i] ;
+  }
 }
