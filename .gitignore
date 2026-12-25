@@ -22,3 +22,7 @@ crash_dump.*
 
 # Kept in the repo: *.loci, *.lh, Makefile, include/, benchmarks/*.vars,
 #                   *.vog, *.pw, *.ccm, *.py, *.png, *.md
+
+# Large meshes (> 1 MB) live in ../meshes; benchmarks/hole.vog is a symlink there.
+benchmarks/hole.ccm
+benchmarks/hole.pw
