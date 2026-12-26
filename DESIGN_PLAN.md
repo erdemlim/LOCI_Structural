@@ -280,6 +280,7 @@ Python (`boundary.py`) → makale (§2.2) → LOCI eşlemesi:
 | `sldPressure(sldPWall=p)` | `t = −p n` (p>0 iter) | `traction.loci`; yüz normali ile kurulan traction |
 | `sldMixed(sldFixU=..,sldFixV=..,sldFixW=..,sldTWall=[..])` | verilen bileşenlerde `w_k = w_B,k`, diğerlerinde `t_k = t_B,k` (varsayılan 0) | `traction.loci`; sabit bileşen implicit, tepki kuvveti RHS'te. Bilinmeyen seçenek adı koşuyu durdurur |
 | Konuma bağlı değerler | bütün BC değerleri ve `sldBodyForceField: <fx=..,fy=..,fz=..>` tırnak içinde x, y, z formülü olabilir | `include/sldField.h`; BC yüz merkezinde, gövde kuvveti hücre merkezinde hesaplanır |
+| Termal gerilme | `sigma = ... - (3 lambda + 2 mu) alpha (T-T0) I`; sıcaklık formülle verilir, ısı iletimi çözülmez | `varFileInputs.loci` (`sldThermC/F`), yüz kuvveti `sldDilatation` içinde; sınır kapanışı elastik traction `t + sldThermF n` ile çalışır |
 | Köşe tetrahedronu | tek iç komşulu hücrede sınır kapanışı komşunun gradyanını kullanır | `gradient.loci` (`sldGradC`); aksi halde traction ile ıraksıyor |
 | `symmetry` | `w_n=0, ∂w_t/∂n=0` | `symmetryBC.loci`. `w_f = (I−nn)(w_C + G_t·d)`; `G_t·d` atılırsa bozulmuş ağda hata inceltmeyle azalmaz. **Plane-strain için z-yüzlerine uygulanır** |
 | `zero_gradient` | `∂w/∂n=0` | eksik komşu katkısı eklenmez |

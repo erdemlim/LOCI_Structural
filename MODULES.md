@@ -44,7 +44,7 @@ Loci orders the rules by their data dependencies, so this is the logical order, 
 | File | What it controls | Settings |
 |---|---|---|
 | `main.loci` | Program start: reads the case and mesh, checks the boundary options and formulas and stops on an error, groups the boundary faces, sets the PETSc default, starts the solution | `PETSCSolverControls` |
-| `varFileInputs.loci` | Declares the settings with their defaults; Lame constants from E and nu; body force, constant and as a formula | `sldE`, `sldNu`, `sldBodyForceX`, `sldBodyForceY`, `sldBodyForceZ`, `sldBodyForceField` |
+| `varFileInputs.loci` | Declares the settings with their defaults; Lame constants from E and nu; body force, constant and as a formula; thermal stress (3 lambda + 2 mu) alpha (T - T0) from a given temperature | `sldE`, `sldNu`, `sldBodyForceX`, `sldBodyForceY`, `sldBodyForceZ`, `sldBodyForceField`, `sldAlpha`, `sldTRef`, `sldTemperatureField` |
 | `initialValues.loci` | Displacement at iteration 0 | `sldU_init`, `sldV_init`, `sldW_init` |
 | `convergenceCheck.loci` | Force imbalance (right-hand side of the linear systems), residual table, decision to stop | `epsilon`, `stop_iter`, `print_freq` |
 | `plot.loci` | Field output for ParaView (`extract -vtk`); cell and boundary-face values without averaging (`output/sldCell_val.*`, `sldFace_val.*`) | `plot_freq`, `plot_modulo` |

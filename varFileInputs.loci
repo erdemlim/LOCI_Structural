@@ -48,6 +48,22 @@ $rule pointwise(sldBodyForce<-sldBodyForceX,sldBodyForceY,sldBodyForceZ,sldBodyF
 }
 
 // ----- solver controls -----
+// Thermal stress:  sigma = 2 mu eps + lambda tr(eps) I - (3 lambda + 2 mu) alpha (T - TRef) I
+// with a given temperature, e.g. sldTemperatureField: <T="293.15+50*x">
+$rule default(sldAlpha) { $sldAlpha = 0.0 ; }
+$rule default(sldTRef)  { $sldTRef = 293.15 ; }
+$rule default(sldTemperatureField) { $sldTemperatureField = options_list() ; }
+static real thermalStress(const options_list &o, real k, real TRef, const vect3d &pos) {
+  return o.optionExists("T") ? k*(sldScalarOption(o,"T","K",pos) - TRef) : 0. ;
+}
+$rule pointwise(sldThermC<-sldAlpha,sldTRef,sldTemperatureField,sldMu,sldLambda,cellcenter),
+  constraint(geom_cells), option(disable_threading) {
+  $sldThermC = thermalStress($sldTemperatureField,(3.*$sldLambda+2.*$sldMu)*$sldAlpha,$sldTRef,$cellcenter) ;
+}
+$rule pointwise(sldThermF<-sldAlpha,sldTRef,sldTemperatureField,sldMu,sldLambda,facecenter), option(disable_threading) {
+  $sldThermF = thermalStress($sldTemperatureField,(3.*$sldLambda+2.*$sldMu)*$sldAlpha,$sldTRef,$facecenter) ;
+}
+
 $rule default(sldURelax) {
   $sldURelax = 0.99 ;   // 1.0 is faster for nu <~ 0.3; keep < 1 near nu = 0.5
 }

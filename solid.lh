@@ -40,6 +40,11 @@ $type sldBodyForceX param<real> ;  // f components, read from .vars
 $type sldBodyForceY param<real> ;
 $type sldBodyForceZ param<real> ;
 $type sldBodyForceField param<options_list> ; // <fx=..,fy=..,fz=..>, formulas; added to the constants
+$type sldAlpha param<real> ;       // thermal expansion coefficient (1/K)
+$type sldTRef  param<real> ;       // stress-free temperature
+$type sldTemperatureField param<options_list> ; // <T=..>, formula
+$type sldThermC store<real> ;      // (3 lambda + 2 mu) alpha (T - TRef), cell centres
+$type sldThermF store<real> ;      //   the same at the face centres
 $type sldBodyForce store<vect3d> ; // f, force per unit volume, at the cell centres
 
 // ===========================================================================
@@ -66,7 +71,7 @@ $type sldDisplacement_initial store<vect3d> ;
 $type sldBCMask   store<vect3d> ;   // 1 = displacement component prescribed
 $type sldBCDisp   store<vect3d> ;   // its value (masked components)
 $type sldBCTrac   store<vect3d> ;   // traction (unmasked components)
-$type sldBCForceDens store<vect3d> ; // resulting face traction incl. reactions
+$type sldBCForceDens store<vect3d> ; // elastic part (without -sldThermF n) of the face traction, incl. reactions
 $type sldBndExtrap   param<int> ;    // 1 = extrapolate the boundary stress (gradient.loci)
 
 

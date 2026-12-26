@@ -10,7 +10,7 @@ P1 & Static equilibrium, $\rho\ddot{\w}=\bm 0$ & No vibration or wave propagatio
 P2 & Small strains and rotations, $\|\nabla\w\|\ll1$ & Equilibrium is written on the undeformed geometry; no buckling, no large rotation \\
 P3 & Linear elastic, isotropic material & Two constants suffice; no plasticity or creep \\
 P4 & Homogeneous material & $\lambda,\mu$ constant; no material interfaces \\
-P5 & Isothermal & No thermal stress \\
+P5 & Temperature is given and does not depend on the deformation & Thermal stress is one-way coupled; heat conduction is not solved; $E,\nu,\alpha_T$ do not vary with temperature \\
 P6 & Plane strain in the 2D cases & One cell in $z$, symmetry condition on front and back faces \\\midrule
 D1 & Volume and surface integrals by the midpoint rule & Relative error $\OO(h^2)$ \\
 D2 & Displacement varies linearly within a cell & $\w_C$ is the point value at the cell centroid \\
@@ -60,6 +60,14 @@ Equation~\eqref{eq:nu} gives $\lambda(1-2\nu)=2\mu\nu$, hence $\lambda=2\mu\nu/(
 into~\eqref{eq:E}, with $3\lambda+2\mu=2\mu(1+\nu)/(1-2\nu)$, yields $E=2\mu(1+\nu)$, so that
 \begin{equation}\mu=\frac{E}{2(1+\nu)},\qquad \lambda=\frac{E\,\nu}{(1+\nu)(1-2\nu)} .\label{eq:lame}\end{equation}
 As $\nu\to\tfrac12$, $\lambda\to\infty$: the displacement formulation used here is meant for compressible materials.
+
+\paragraph{Thermal stress.} A temperature change $\Delta T=T-T_0$ from the stress-free temperature $T_0$ expands a free isotropic body equally in all directions,
+$\eps^{th}=\alpha_T\Delta T\,\I$, with the expansion coefficient $\alpha_T$. Only the remaining, elastic part of the strain, $\eps^{el}=\eps-\eps^{th}$, causes stress. Inserting it
+in~\eqref{eq:hooke}, with $\iz\I=3$,
+\begin{equation}\sig=2\mu(\eps-\alpha_T\Delta T\,\I)+\lambda\left(\iz\eps-3\alpha_T\Delta T\right)\I ,\end{equation}
+\begin{equation}\boxed{\ \sig=2\mu\,\eps+\lambda(\iz\eps)\,\I-\beta\,\Delta T\,\I,\qquad\beta=(3\lambda+2\mu)\,\alpha_T=\frac{E\,\alpha_T}{1-2\nu}\ }\label{eq:thermal}\end{equation}
+The temperature acts like a pressure $\beta\Delta T$. It does not multiply the unknown displacement, so it enters the equations as a load and leaves the
+matrix unchanged. The derivation continues with $\Delta T=0$; the thermal terms are added in \S\ref{sec:thermal}.
 
 \subsection{Traction in terms of displacement and the governing equation}
 Combining \eqref{eq:strain} and \eqref{eq:hooke} gives $\sig=\mu\G+\mu\G\T+\lambda\,\iz(\G)\I$, and therefore
@@ -229,12 +237,27 @@ its faces, its gradient is determined by boundary values that themselves depend 
 iteration then diverges. In cells with a single interior neighbour, the boundary values are therefore computed with the gradient of that neighbour. Linear fields are still reproduced exactly.
 The boundary data $\w_B$ and $\bm t_B$ may depend on the position and are evaluated at the face centres.
 
+\subsubsection{Thermal terms}\label{sec:thermal}
+Let $\hat{\tr}$ denote the elastic part of the traction, the right-hand side of~\eqref{eq:traction}. By~\eqref{eq:thermal} the total traction is
+\begin{equation}\tr=\hat{\tr}-\beta\Delta T\,\n .\label{eq:ttherm}\end{equation}
+The balance~\eqref{eq:discrete} is therefore complemented by one force per face, on interior and boundary faces alike,
+\begin{equation}\boxed{\ \sum_{f\in C}\left(\hat{\tr}_f-\beta\,\Delta T_f\,\n\right)S_f+\bm f_CV_C=\bm0\ }\label{eq:thbal}\end{equation}
+with $\Delta T_f$ evaluated at the face centre. For a uniform temperature $\sum_f\bm S_f=\bm0$ makes the added force vanish in every interior cell; by the divergence theorem it approximates
+the body force $-\beta\nabla T$ in general.
+
+The closure of this section determines $\q$ from the elastic traction. Where a traction $\tr_B$ is prescribed, \eqref{eq:ttherm} gives
+\begin{equation}\hat{\tr}_B=\tr_B+\beta\,\Delta T_f\,\n ,\label{eq:tbtherm}\end{equation}
+which replaces $\tr_B$ in \eqref{eq:qtrac} and~\eqref{eq:qn}. A free surface thus has $\hat{\tr}_B=\beta\Delta T_f\n$, i.e.\ it moves outwards when heated. Prescribed displacements
+and symmetry planes need no change, since \eqref{eq:qfix} and~\eqref{eq:sym} are kinematic; their total reaction is $\hat{\tr}-\beta\Delta T_f\n$. In the stress output,
+$\beta\Delta T$ is subtracted from the normal stresses, at the cell centre and at the face centre respectively.
+
 \subsection{Consistency: exact reproduction of linear fields}\label{sec:patch}
 Let $\w=\bm a+\mathbf A\bm x$ with constant $\mathbf A$, $\bm f=\bm0$, and boundary conditions compatible with this field. Then
 (i)~\eqref{eq:lsq} gives $\G_C=\mathbf A$; (ii)~\eqref{eq:facegrad} gives $\G_f=\mathbf A$; (iii)~since $\G_t=\mathbf A(\I-\n\otimes\n)$, the closure
 yields $\q=\mathbf A\n$, $\w_f=\bm a+\mathbf A\bm x_f$ and $\tr=\sig(\mathbf A)\n$; and (iv)~the cell balance is
 $\sum_f\sig\n_fS_f=\sig\sum_f\bm S_f=\bm0$, because $\sum_f\bm S_f=\bm0$ on a closed surface. The linear field therefore solves the discrete
-equations, whatever the shape of the cells. The distorted-mesh test of \S\ref{sec:uniaxial} checks this.
+equations, whatever the shape of the cells. The distorted-mesh test of \S\ref{sec:uniaxial} checks this. The same holds for the free expansion $\w=\alpha_T\Delta T\,\bm x$ under a
+uniform temperature: $\hat{\sig}=\beta\Delta T\,\I$ and the thermal part cancel on every face, and the stress is zero (\S\ref{sec:expansion}).
 
 \subsection{Second-order stress on boundary faces}\label{sec:bndstress}
 In stress concentration problems the value of interest usually lies on the boundary itself. Copying $\G_t$ from the cell centre drops the

@@ -147,6 +147,12 @@ Effect of single terms: distorted meshes, edge stress.
 
 | Run | Last printed iteration | Largest residual | epsilon | Converged |
 |---|---|---|---|---|
+| `expansion_D1` | 21 | 7.3e-09 | 1e-08 | yes |
+| `expansion_D2` | 22 | 7.8e-09 | 1e-08 | yes |
+| `expansion_H1` | 20 | 6.8e-09 | 1e-08 | yes |
+| `expansion_H2` | 21 | 8.4e-09 | 1e-08 | yes |
+| `expansion_T1` | 71 | 8.1e-09 | 1e-08 | yes |
+| `expansion_T2` | 56 | 9.0e-09 | 1e-08 | yes |
 | `tank_D1` | 22 | 6.2e-09 | 1e-08 | yes |
 | `tank_D2` | 23 | 9.8e-09 | 1e-08 | yes |
 | `tank_D3` | 24 | 7.8e-09 | 1e-08 | yes |
@@ -158,6 +164,15 @@ Effect of single terms: distorted meshes, edge stress.
 | `tank_T2` | 68 | 8.5e-09 | 1e-08 | yes |
 | `tank_T3` | 83 | 8.4e-09 | 1e-08 | yes |
 | `tank_T4` | 123 | 8.7e-09 | 1e-08 | yes |
+| `thermal_D1` | 21 | 7.8e-09 | 1e-08 | yes |
+| `thermal_D2` | 22 | 8.8e-09 | 1e-08 | yes |
+| `thermal_D3` | 24 | 6.7e-09 | 1e-08 | yes |
+| `thermal_H1` | 20 | 9.8e-09 | 1e-08 | yes |
+| `thermal_H2` | 21 | 9.0e-09 | 1e-08 | yes |
+| `thermal_H3` | 23 | 7.8e-09 | 1e-08 | yes |
+| `thermal_T1` | 84 | 8.5e-09 | 1e-08 | yes |
+| `thermal_T2` | 62 | 7.8e-09 | 1e-08 | yes |
+| `thermal_T3` | 70 | 9.6e-09 | 1e-08 | yes |
 | `waves_disp_D1` | 12 | 5.2e-09 | 1e-08 | yes |
 | `waves_disp_D2` | 14 | 3.6e-09 | 1e-08 | yes |
 | `waves_disp_D3` | 15 | 3.9e-09 | 1e-08 | yes |
@@ -189,8 +204,33 @@ The same with 4 processes.
 |---|---|---|---|---|
 | `tank_D2_np4` | 23 | 9.7e-09 | 1e-08 | yes |
 | `tank_T2_np4` | 68 | 7.2e-09 | 1e-08 | yes |
+| `thermal_D2_np4` | 23 | 4.6e-09 | 1e-08 | yes |
+| `thermal_T2_np4` | 61 | 9.1e-09 | 1e-08 | yes |
 | `waves_mixed_D2_np4` | 23 | 4.7e-09 | 1e-08 | yes |
 | `waves_mixed_T2_np4` | 61 | 9.7e-09 | 1e-08 | yes |
+
+## validation/10_thermal_ring/runs
+
+Heated ring (report).
+
+| Run | Last printed iteration | Largest residual | epsilon | Converged |
+|---|---|---|---|---|
+| `L1` | 23 | 8.4e-09 | 1e-08 | yes |
+| `L2` | 26 | 4.6e-09 | 1e-08 | yes |
+| `L3` | 27 | 7.0e-09 | 1e-08 | yes |
+| `L4` | 29 | 6.8e-09 | 1e-08 | yes |
+| `L5` | 31 | 5.4e-09 | 1e-08 | yes |
+
+## validation/11_experiment/runs
+
+Tensile specimen compared with DIC measurement (report).
+
+| Run | Last printed iteration | Largest residual | epsilon | Converged |
+|---|---|---|---|---|
+| `L1` | 29 | 4.9e-09 | 1e-08 | yes |
+| `L2` | 35 | 7.7e-09 | 1e-08 | yes |
+| `L3` | 45 | 6.4e-09 | 1e-08 | yes |
+| `L4` | 52 | 9.6e-09 | 1e-08 | yes |
 
 ## cases/tutorial/runs
 

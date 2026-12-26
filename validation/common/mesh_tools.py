@@ -14,9 +14,10 @@ def edge_group(shape, edges):
     g = geompy.CreateGroup(shape, geompy.ShapeType["EDGE"])
     geompy.UnionList(g, [geompy.GetInPlace(shape, e) for e in edges]); return g
 
-def export(mesh, name, dz, tag, names):
-    """Extrude by one cell; tag(points) returns 1..len(names); the last name is front+back."""
-    mesh.ExtrusionSweepObject(mesh, smesh.MakeDirStruct(0, 0, dz), 1, False)
+def export(mesh, name, dz, tag, names, layers=1, ztags=None, scale=1.):
+    """Extrude by dz in the given number of layers; tag(points) returns 1..len(names); the last name is front+back
+    unless ztags = (tag at z=0, tag at z=dz) is given.  The .ugrid coordinates are multiplied by scale."""
+    mesh.ExtrusionSweepObject(mesh, smesh.MakeDirStruct(0, 0, dz/layers), layers, False)
     mesh.RenumberNodes(); mesh.RenumberElements()
     ids = mesh.GetNodesId(); num = {n: i + 1 for i, n in enumerate(ids)}
     xyz = [mesh.GetNodeXYZ(n) for n in ids]
@@ -34,13 +35,13 @@ def export(mesh, name, dz, tag, names):
     for q in quads:
         P = [xyz[n - 1] for n in q]
         flat = all(abs(p[2] - P[0][2]) < 1e-9 for p in P)
-        t = len(names) if flat else tag(P)
+        t = tag(P) if not flat else len(names) if ztags is None else ztags[0 if abs(P[0][2]) < 1e-9 else 1]
         assert t, "untagged boundary face"
         tags.append(t)
     base = os.path.join(OUT, name)
     with open(base + ".ugrid", "w") as f:
         f.write("%d 0 %d 0 0 0 %d\n" % (len(xyz), len(quads), len(hexa)))
-        for p in xyz: f.write("%.16g %.16g %.16g\n" % tuple(p))
+        for p in xyz: f.write("%.16g %.16g %.16g\n" % tuple(scale*c for c in p))
         for q in quads: f.write("%d %d %d %d\n" % tuple(q))
         for t in tags: f.write("%d\n" % t)
         for h in hexa: f.write("%d %d %d %d %d %d %d %d\n" % tuple(h))

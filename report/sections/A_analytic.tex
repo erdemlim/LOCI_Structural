@@ -12,6 +12,24 @@ $2(\lambda+\mu)=E/[(1+\nu)(1-2\nu)]$,
 u=\frac{K(1+\nu)}{E}\left[(1-2\nu)r+\frac{b^2}{r}\right].\end{equation}
 For $b=2a$, $K=p/3$ and $\sigma_{\theta\theta}(a)=\tfrac53p$.
 
+\subsection{Ring with a radial temperature field}\label{app:thring}
+Steady heat conduction without sources, $(rT')'=0$, with $\Delta T(a)=\Delta T_a$ and $\Delta T(b)=0$ gives $\Delta T=\Delta T_a\ln(b/r)/\ln(b/a)$. With the thermal term
+of~\eqref{eq:thermal}, the radial equilibrium of the previous section becomes
+\begin{equation}\frac{d}{dr}\!\left[\frac1r\frac{d(ru)}{dr}\right]=\frac{\beta}{\lambda+2\mu}\frac{d\Delta T}{dr},\qquad\frac{\beta}{\lambda+2\mu}=\frac{1+\nu}{1-\nu}\,\alpha_T .\end{equation}
+Two integrations give, with $I(r)=\int_a^r\Delta T\,r'dr'$,
+\begin{equation}u=\frac{1+\nu}{1-\nu}\,\frac{\alpha_T}{r}\,I(r)+C_1r+\frac{C_2}r .\end{equation}
+Inserting this in the stresses,
+\begin{equation}\sigma_{rr}=\frac{E\alpha_T}{1-\nu}\left[-\frac{I(r)}{r^2}+A-\frac{B}{r^2}\right],\qquad
+\sigma_{\theta\theta}=\frac{E\alpha_T}{1-\nu}\left[\frac{I(r)}{r^2}-\Delta T+A+\frac{B}{r^2}\right],\end{equation}
+where $A$ and $B$ are proportional to $C_1$ and $C_2$. Free edges, $\sigma_{rr}(a)=\sigma_{rr}(b)=0$ with $I(a)=0$, require $B=Aa^2$ and $A=I(b)/(b^2-a^2)$. For the logarithmic field,
+\begin{equation}I(r)=\frac{\Delta T_a}{\ln(b/a)}\left[\frac{r^2}2\ln\frac br+\frac{r^2}4-\frac{a^2}2\ln\frac ba-\frac{a^2}4\right],\qquad
+A=\frac{\Delta T_a}{\ln(b/a)}\left[\frac14-\frac{a^2\ln(b/a)}{2(b^2-a^2)}\right].\end{equation}
+Substitution gives, with $\sigma_T=E\alpha_T\Delta T_a/[2(1-\nu)]$ and $\kappa=a^2\ln(b/a)/(b^2-a^2)$,
+\begin{equation}\sigma_{rr}=\frac{\sigma_T}{\ln(b/a)}\left[-\ln\frac br-\kappa\left(1-\frac{b^2}{r^2}\right)\right],\qquad
+\sigma_{\theta\theta}=\frac{\sigma_T}{\ln(b/a)}\left[1-\ln\frac br-\kappa\left(1+\frac{b^2}{r^2}\right)\right],\label{eq:thring}\end{equation}
+the classical result for a thick-walled cylinder. Plane strain adds $\sigma_{zz}=\nu(\sigma_{rr}+\sigma_{\theta\theta})-E\alpha_T\Delta T$, and
+$u=r\left\{[\sigma_{\theta\theta}-\nu(\sigma_{rr}+\sigma_{zz})]/E+\alpha_T\Delta T\right\}$. For $b=2a$, $\sigma_{\theta\theta}(a)=-1.2240\,\sigma_T$ and $\sigma_{\theta\theta}(b)=0.7760\,\sigma_T$.
+
 \subsection{Infinite plate with a circular hole (Kirsch)}\label{app:kirsch}
 For plane problems without body force, the definitions $\sigma_{rr}=\frac1r\varphi_{,r}+\frac1{r^2}\varphi_{,\theta\theta}$,
 $\sigma_{\theta\theta}=\varphi_{,rr}$ and $\sigma_{r\theta}=-(\varphi_{,\theta}/r)_{,r}$ satisfy equilibrium identically, and compatibility requires

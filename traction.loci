@@ -27,7 +27,8 @@ $include "solid.lh"
 //  sldClosure_BC (plus sldSymmetry) are created in main.loci.
 //
 //  The face force is t.Sb with t_k = prescribed traction (free component) or
-//  the reaction (fixed component); see Appendix eqn 23.  A body without enough
+//  the reaction (fixed component); see Appendix eqn 23.  With a temperature field the
+//  closure works on the elastic part t + sldThermF n; -sldThermF Sb is added to the flux.  A body without enough
 //  displacement constraints is singular (rigid-body null space).
 // ===========================================================================
 
@@ -75,11 +76,11 @@ $rule pointwise(sldDisplacement_f<-ci->sldDisplacement,sldDispJump,sldBCMask,sld
                                                   : $ci->$sldDisplacement[k] + $sldDispJump[k] ;
 }
 $rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,sldGradC),
-                area,distanceVec,sldBCMask,sldBCDisp,sldBCTrac,sldMu,sldLambda), constraint(sldPrescribed_BC) {
+                area,distanceVec,sldBCMask,sldBCDisp,sldBCTrac,sldThermF,sldMu,sldLambda), constraint(sldPrescribed_BC) {
   const vect3d gc[3] = {$ci->$sldGradC.x,$ci->$sldGradC.y,$ci->$sldGradC.z} ;
   sldFaceClosure f ;
   f.setTangential(gc,$area.n) ;
-  f.prescribed($sldBCMask,$sldBCDisp,$sldBCTrac,$ci->$sldDisplacement,$distanceVec,
+  f.prescribed($sldBCMask,$sldBCDisp,$sldBCTrac + $sldThermF*$area.n,$ci->$sldDisplacement,$distanceVec,
                $area.n,$sldMu,$sldLambda) ;
   for(int k=0;k<3;++k)                    // prescribed w_f: nothing to lag
     $sldDispJumpNew[k] = ($sldBCMask[k] > 0.5) ? 0. : f.jump[k] ;
@@ -103,4 +104,4 @@ $rule pointwise(sldFluxVf<-area,sldBCForceDens,sldFluxCfVisc,ci->sldDisplacement
     $sldFluxVf[k] = $sldBCForceDens[k]*$area.sada + $sldFluxCfVisc[k]*$ci->$sldDisplacement[k] ;
 }
 $rule pointwise(sldShear2ndPart), constraint(sldClosure_BC) { $sldShear2ndPart = vect3d(0.,0.,0.) ; }
-$rule pointwise(sldDilatation),   constraint(sldClosure_BC) { $sldDilatation   = vect3d(0.,0.,0.) ; }
+$rule pointwise(sldDilatation<-sldThermF,area), constraint(sldClosure_BC) { $sldDilatation = -1.*$sldThermF*$area.sada*$area.n ; }

@@ -1,0 +1,6 @@
+H1  displacement 1.2e-08  stress 1.1e-08
+H2  displacement 2.2e-08  stress 2.0e-08
+D1  displacement 3.2e-08  stress 2.6e-08
+D2  displacement 3.2e-08  stress 3.2e-08
+T1  displacement 1.3e-06  stress 1.2e-06
+T2  displacement 2.8e-06  stress 7.5e-06

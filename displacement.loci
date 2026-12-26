@@ -115,14 +115,14 @@ $rule apply(cr->sldSumShear2ndPart<-sldShear2ndPart)[Loci::Summation], constrain
 }
 
 // ---------------------------------------------------------------------------
-//  Explicit piece 3: dilatation  sldLambda (div w) Sf
+//  Explicit piece 3: dilatation and thermal stress  [sldLambda (div w) - sldThermF] Sf
 // ---------------------------------------------------------------------------
-$rule pointwise(sldDilatation<-sldGradF, area, sldLambda), constraint((cl,cr)->geom_cells) {
+$rule pointwise(sldDilatation<-sldGradF, area, sldLambda, sldThermF), constraint((cl,cr)->geom_cells) {
   const vect3d Sf = $area.sada * $area.n ;
   const real divW = $sldGradF.x.x
                   + $sldGradF.y.y
                   + $sldGradF.z.z ;
-  $sldDilatation = $sldLambda*divW*Sf ;
+  $sldDilatation = ($sldLambda*divW - $sldThermF)*Sf ;
 }
 $rule unit(sldSumDilatation), constraint(geom_cells) {
   $sldSumDilatation = vect3d(0.,0.,0.) ;

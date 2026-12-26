@@ -1,7 +1,8 @@
 \section{Results}\label{sec:results}
 \subsection{Verification procedure}
 Four plane-strain problems were solved, each on at least three mesh levels, on 24 meshes in total (Fig.~\ref{fig:meshes}), and two three-dimensional problems
-with exact solutions on a further 11 meshes (Sections~\ref{sec:mms} and~\ref{sec:tank}). The meshes were generated with Salome,
+with exact solutions on a further 11 meshes (Sections~\ref{sec:mms} and~\ref{sec:tank}). Thermal stress is verified in \S\ref{sec:thres}, and \S\ref{sec:exp} compares the solver with a
+measurement. The meshes were generated with Salome,
 doubling the number of cells per edge from one level to the next. Unless stated otherwise, $E=210$~GPa and $\nu=0.3$. The remaining
 force imbalance is negligible compared with the discretisation error in every solution, so that the differences reported below are due to the mesh.
 
@@ -159,6 +160,71 @@ Symmetry is imposed on $x=0$ and $z=0$, the exact $v$ with zero tangential tract
 \begin{table}[H]\centering\small\caption{Block under hydrostatic pressure: relative $L_2$ errors in \%.}\label{tab:tank}\input{tables/tank}\end{table}
 The displacement is again second order on all families, and the orders of the stress agree with those of the manufactured solution.
 
+\subsection{Thermal stress}\label{sec:thres}
+\subsubsection{Free expansion}\label{sec:expansion}
+A cube with three symmetry planes and three free faces is heated uniformly by 100~K, with $\alpha_T=1.2\cdot10^{-5}$~K$^{-1}$. It must expand by $\w=\alpha_T\Delta T\,\bm x$ without stress. On two levels each of regular
+hexahedra, distorted hexahedra and tetrahedra, the largest error of the displacement is $2.8\cdot10^{-6}$ of $\alpha_T\Delta T$ times the edge length, and the largest stress is $7.5\cdot10^{-6}$ of $\beta\Delta T$. Both are at the level of the
+iterative solution, as derived in \S\ref{sec:patch}.
+
+\subsubsection{Ring with a radial temperature field}
+The ring of \S\ref{sec:ring} is free of load, and heated at the inner edge by $\Delta T_a=100$~K relative to the outer edge. The logarithmic temperature profile of steady conduction is prescribed. The exact solution is
+derived in Appendix~\ref{app:thring}; stresses are scaled with $\sigma_T=E\alpha_T\Delta T_a/[2(1-\nu)]=180$~MPa.
+\begin{table}[H]\centering\small\caption{Heated ring: errors in \%, of the root-mean-square displacement and of $\sigma_T$. Columns as in Table~\ref{tab:ring}; $\sigma_{\theta\theta}(a)$ and $\sigma_{\theta\theta}(b)$ are mean errors on the edges.}\label{tab:thring}
+\resizebox{\textwidth}{!}{\input{tables/thermal_ring}}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{thermal_ring}\caption{Heated ring: (a) hoop stress on L5, (b) exact stresses (lines) and cell values on L2 (symbols), (c) convergence.}\label{fig:thring}\end{figure}
+
+The hot inner side is prevented from expanding by the cold outer side and is in compression, $\sigma_{\theta\theta}(a)=-1.224\,\sigma_T$; the outer edge is in tension, $0.776\,\sigma_T$. Displacement, interior stress
+and edge stress converge with second order, as for the pressurised ring.
+
+\subsubsection{Three-dimensional manufactured solution with temperature}
+The manufactured solution of \S\ref{sec:mms} is repeated with $\Delta T=2\cos(x+2y-z)$~K. The body force and the tractions are derived anew from~\eqref{eq:thermal}.
+\begin{table}[H]\centering\small\caption{Manufactured solution with temperature: relative $L_2$ errors in \%.}\label{tab:mmsth}\input{tables/mms_thermal}\end{table}
+The orders are those of the isothermal problem on all three mesh families, so the thermal terms do not reduce the accuracy of the scheme.
+
+\subsection{Comparison with an experiment}\label{sec:exp}
+\subsubsection{Measurement and model}
+Tr\"oger et al.~\cite{troeger2024} loaded a flat S235 steel specimen with a central hole in tension and measured the surface displacement by digital image correlation (DIC). The data are published and were used for material
+calibration in~\cite{anton2025}. The parallel part of the specimen is 90~mm long, 20.05~mm wide and 3.05~mm thick, the hole has a radius of 4~mm. At the evaluated load the nominal stress in the parallel part is
+$\sigma_0=106.26$~MPa, and the material was verified to remain elastic.
+
+One eighth of the specimen is computed in three dimensions, up to the clamp and including the fillets of radius 25~mm (Fig.~\ref{fig:expstress}). Three planes are symmetry planes, the clamp end carries a uniform traction with the measured
+force, and all other surfaces are free. The following was fixed before the comparison:
+\begin{itemize}[nosep]
+\item The elastic constants are nominal values for steel, $E=210$~GPa and $\nu=0.3$. They are \emph{not} fitted to the measurement. The dataset gives no independently measured constants.
+\item Two translations and one in-plane rotation are removed from the difference, because the measurement does not define the rigid motion. No other parameter is adjusted.
+\item Measurement points closer than 0.6~mm (one point spacing) to the hole or to an edge are left out, since an image facet that overlaps an edge is unreliable. This leaves 4882 of 5475 points.
+\end{itemize}
+Strains are obtained from the measured and the computed displacements in the same way, by fitting a plane to the values at the measurement points within 1.5~mm.
+\begin{table}[H]\centering\small\caption{Tensile specimen: mesh dependence. Displacements on the front face, position in mm; $K_t=\sigma_{xx,\max}/\sigma_0$ at the hole edge.}\label{tab:spec}\input{tables/specimen}\end{table}
+Between the two finest meshes the displacements change by less than 0.3\%, far less than the scatter of the measurement. The finest mesh is used below.
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{experiment_stress}\caption{Computed axial stress in the specimen, mesh L4. The stress concentration is higher in the mid-plane than on the front face.}\label{fig:expstress}\end{figure}
+
+\subsubsection{Results}
+\begin{figure}[p]\centering\includegraphics[width=.84\textwidth]{experiment_disp}\caption{Axial displacement $u$ and lateral displacement $v$ on the front face: measured, computed, and their difference.}\label{fig:expdisp}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{experiment_profiles}\caption{Measured and computed (a) axial displacement, (b) axial strain along the specimen, median over $5<|y|<8$~mm, (c) axial strain
+beside the hole; the hole is shaded.}\label{fig:expprof}\end{figure}
+\begin{table}[H]\centering\small\caption{Comparison with the measurement. Far field: $20<|x|<35$~mm.}\label{tab:exp}
+\begin{tabular}{@{}lrrr@{}}\toprule Quantity & Measured & Computed & Difference \\\midrule
+$u$, root-mean-square difference & \multicolumn{2}{c}{range 45.0~$\mu$m} & 0.96~$\mu$m (2.1\%) \\
+$v$, root-mean-square difference & \multicolumn{2}{c}{range 8.3~$\mu$m} & 0.60~$\mu$m (7.2\%) \\
+$v$, median absolute difference & \multicolumn{2}{c}{} & 0.23~$\mu$m (2.8\%) \\\addlinespace
+$\varepsilon_{xx}$, far field, left & $517\cdot10^{-6}$ & $505\cdot10^{-6}$ & $+2.5$\% \\
+$\varepsilon_{xx}$, far field, right & $456\cdot10^{-6}$ & $505\cdot10^{-6}$ & $-9.7$\% \\
+$\varepsilon_{xx}$, far field, mean & $486\cdot10^{-6}$ & $505\cdot10^{-6}$ & $-3.6$\% \\
+$\varepsilon_{yy}$, far field, mean & $-135\cdot10^{-6}$ & $-147\cdot10^{-6}$ & $-8$\% \\\bottomrule\end{tabular}\end{table}
+
+The computed fields reproduce the measured ones, including the disturbance of $u$ around the hole and the lateral contraction beside it (Fig.~\ref{fig:expdisp}). The axial displacement differs by 2.1\% of its range. The local scatter of the
+measured displacement is about 0.3~$\mu$m, so most of the difference in $v$ is noise and isolated outliers, while the difference in $u$ is systematic.
+
+This systematic part has a clear signature: the measured strain is 13\% higher on the left than on the right of the hole. Specimen and load are symmetric, so no symmetric model can reproduce it. Possible causes are bending by an eccentric clamping and the
+alignment of the cameras, both of which are mentioned in~\cite{anton2025}. The computed value lies between the two sides; the mean of the two is 3.6\% below it.
+
+Beside the hole the measured strain rises towards the edge as computed (Fig.~\ref{fig:expprof}b,c), but the individual strains scatter (median deviation $105\cdot10^{-6}$, about 20\% of the far-field strain) and allow no sharper statement. In particular, the stress concentration factors of Table~\ref{tab:spec} are \emph{not}
+confirmed by the measurement, which does not resolve the hole edge.
+
+The result does not depend on the choices made above: excluding 0.3 or 1.2~mm instead of 0.6~mm, or shifting the assumed hole centre by 0.2~mm, changes the difference in $u$ by at most 0.02~$\mu$m. The uncertainty of the elastic
+modulus matters more: a change of $E$ from 205 to 218~GPa changes the difference in $u$ from 1.22 to 0.70~$\mu$m.
+
 \subsection{Summary}
 \begin{table}[H]\centering\small\caption{Mesh-independent results compared with the references.}\label{tab:summary}
 \begin{tabular}{@{}lrrrrl@{}}\toprule Quantity & Finest mesh & Richardson & Reference & Difference & Source \\\midrule
@@ -166,5 +232,6 @@ Bar, $\sigma_{xx}/\sigma_0$ & 1.0000 & -- & 1 & $<10^{-5}$\% & exact \\
 Cantilever, $v_L/v_T$ & 0.9922 & 0.9933 & 0.9932 & 0.01\% & Q9 finite elements \\
 Plate $W=10a$, $K_t$ & 3.0854 & 3.0861 & 3.0858 & 0.01\% & Q9 finite elements \\
 Plate $W=40a$, $K_t$ & 3.0047 & 3.0053 & 3.0051 & 0.01\% & Q9 finite elements \\
-Ring, $\sigma_{\theta\theta}(a)/p$ & 1.6663 & 1.6667 & 1.6667 & $<0.01$\% & Lam\'e (exact) \\\bottomrule\end{tabular}\end{table}
+Ring, $\sigma_{\theta\theta}(a)/p$ & 1.6663 & 1.6667 & 1.6667 & $<0.01$\% & Lam\'e (exact) \\
+Specimen, mean $\varepsilon_{xx}$ [$10^{-6}$] & 505 & -- & 486 & 3.6\% & experiment~\cite{troeger2024} \\\bottomrule\end{tabular}\end{table}
 The three-dimensional problems have no single characteristic value; their errors are given in Tables~\ref{tab:mms} and~\ref{tab:tank}.

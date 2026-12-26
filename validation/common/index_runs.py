@@ -6,6 +6,7 @@ WHAT = [("validation/1_uniaxial/runs", "Uniaxial tension (report)"), ("validatio
  ("validation/5_convergence/runs", "Anderson depth m, Poisson's ratio nu, linear solver tolerance"), ("validation/6_checks/runs", "Body force; 1 and 4 processes"),
  ("validation/7_ablation/runs", "Effect of single terms: distorted meshes, edge stress"),
  ("validation/9_mms_3d/runs", "3D manufactured solution and hydrostatic block (report)"), ("validation/9_mms_3d/runs/parallel", "The same with 4 processes"),
+ ("validation/10_thermal_ring/runs", "Heated ring (report)"), ("validation/11_experiment/runs", "Tensile specimen compared with DIC measurement (report)"),
  ("cases/tutorial/runs", "Tutorial cases, one run per linear solver"), ("benchmarks/runs", "Old Pointwise meshes, current solver"),
  *[("validation/8_development/runs/" + d, "Development history, older solver versions: " + d[2:].replace("_", " ")) for d in sorted(os.listdir(R + "/validation/8_development/runs"))]]
 def info(d):

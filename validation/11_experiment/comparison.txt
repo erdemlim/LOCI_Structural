@@ -1,0 +1,15 @@
+mesh L4; 4882 of 5475 points used; removed shift (40.30, -0.03) um, rotation -39.5 urad
+u: range 45.01 um, rms difference 0.958 um = 2.1% of the range, median |difference| 0.644 um, R2 0.9974, slope measured/computed 0.952
+v: range 8.34 um, rms difference 0.600 um = 7.2% of the range, median |difference| 0.234 um, R2 0.7845, slope measured/computed 1.013
+exx: computed 87..1052, rms difference 280e-6, median |d| 105e-6
+eyy: computed -349..-45, rms difference 240e-6, median |d| 96e-6
+gxy: computed -439..439, rms difference 506e-6, median |d| 142e-6
+left  far field (-35<x<-20): exx measured 517, computed 505, ratio 1.025; eyy measured -140, computed -147
+right far field (20<x<35): exx measured 456, computed 505, ratio 0.903; eyy measured -130, computed -147
+both: exx measured 486, computed 505, ratio 0.964; eyy measured -135, computed -147
+ligament |x|<1, 5<|y|<6, y>0: exx measured 1053, computed 942 (n=6)
+ligament |x|<1, 5<|y|<6, y<0: exx measured 810, computed 916 (n=6)
+ligament |x|<1, 6<|y|<7, y>0: exx measured 837, computed 770 (n=8)
+ligament |x|<1, 6<|y|<7, y<0: exx measured 865, computed 769 (n=6)
+ligament |x|<1, 7<|y|<8.5, y>0: exx measured 524, computed 648 (n=10)
+ligament |x|<1, 7<|y|<8.5, y<0: exx measured 624, computed 661 (n=10)

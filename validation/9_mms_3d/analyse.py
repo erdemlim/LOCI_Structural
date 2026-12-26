@@ -6,7 +6,7 @@ import numpy as np
 C = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [C, C + "/../common"]
 from raw import read
 from problems import exact
-SOLN = {"waves_disp": "waves", "waves_mixed": "waves", "tank": "tank"}; W = np.array([1, 1, 1, 2, 2, 2.])   # shear counts twice
+SOLN = {"waves_disp": "waves", "waves_mixed": "waves", "tank": "tank", "thermal": "thermal"}; W = np.array([1, 1, 1, 2, 2, 2.])   # shear counts twice
 def rel(e, q, w): return 100*np.sqrt((w*(e**2).sum(1)).sum()/(w*(q**2).sum(1)).sum())
 def load(d): return d, read(d, "Cell"), read(d, "Face")
 import glob, multiprocessing

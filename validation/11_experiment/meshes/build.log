@@ -1,0 +1,8 @@
+L1           cells=   396  faces: BC_1 x=0=16  BC_2 y=0=50  BC_3 z=0=198  BC_4 clamp=12  BC_5 free=268
+L2           cells=  3168  faces: BC_1 x=0=64  BC_2 y=0=200  BC_3 z=0=792  BC_4 clamp=48  BC_5 free=1072
+L3           cells= 25344  faces: BC_1 x=0=256  BC_2 y=0=800  BC_3 z=0=3168  BC_4 clamp=192  BC_5 free=4288
+L4           cells=202752  faces: BC_1 x=0=1024  BC_2 y=0=3200  BC_3 z=0=12672  BC_4 clamp=768  BC_5 free=17152
+L1: Overall Grid Quality Assesment: excellent
+L2: Overall Grid Quality Assesment: excellent
+L3: Overall Grid Quality Assesment: excellent
+L4: Overall Grid Quality Assesment: excellent

@@ -9,6 +9,8 @@ independent finite element and analytical references to about 0.01\%.
 \item Second-order edge stress was obtained on meshes that are regular near the boundary, by extrapolating the tangential gradient from the cell centre to the face.
 \item In three dimensions the displacement converges with second order on hexahedra, distorted hexahedra and tetrahedra, with displacement, traction, pressure, symmetry and mixed
 conditions that depend on the position.
+\item Thermal stress for a given temperature field keeps these orders; free expansion is reproduced without stress on any mesh.
+\item The displacement field measured on a steel specimen with a hole is reproduced to 2.1\% of the axial displacement range with nominal material constants, and the mean far-field strain to 3.6\%.
 \end{itemize}
 
 \paragraph{Limitations.}
@@ -20,7 +22,9 @@ error of the edge stress was 29\% of $\sigma_\infty$ with extrapolation and 20\%
 \item The segregated treatment of the components becomes inefficient for thin bodies in bending and for $\nu\to0.5$.
 \item On irregular meshes the stress is only first-order accurate, in the interior and on the boundary (Section~\ref{sec:mms}); second-order stress requires a regular mesh.
 \item Next to the edges of a body, where two boundary surfaces meet, the stress on the boundary is first-order accurate also on regular meshes.
-\item The three-dimensional verification uses smooth exact solutions on a cube. A three-dimensional benchmark with a stress concentration has not been solved.
+\item The three-dimensional verification uses smooth exact solutions on a cube. The three-dimensional stress concentration of the test specimen has been checked for mesh dependence only; the measurement does not resolve the hole edge.
+\item The experiment is a single specimen and load, with a left--right asymmetry of 13\% in the measured strain and without independently measured elastic constants.
+\item The temperature must be given; heat conduction is not solved, and the material constants do not depend on temperature.
 \end{itemize}
 
 \paragraph{Future work.} A gradient reconstruction that is second-order accurate on irregular meshes; a three-dimensional benchmark with a stress concentration; a block-coupled solution for thin bodies and
