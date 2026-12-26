@@ -29,3 +29,5 @@ benchmarks/hole.pw
 
 # ---- stored runs: listed in RUNS.md, kept locally and in the backup ----
 runs/
+
+__pycache__/
