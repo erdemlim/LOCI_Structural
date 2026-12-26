@@ -1,0 +1,124 @@
+diff -u -r -x '*.o' -x '*.d' -x '*.cc' -x '*lcc~' -x solid -x '*.log' orig_00cffe5/displacement.loci fx/gf/displacement.loci
+--- orig_00cffe5/displacement.loci	2026-12-25 23:06:02.000000000 +0300
++++ fx/gf/displacement.loci	2026-12-26 11:23:57.577321721 +0300
+@@ -81,8 +81,8 @@
+ // ---------------------------------------------------------------------------
+ //  Explicit piece 1: non-orthogonal diffusion correction  sldMu grad_f(w).Tf
+ // ---------------------------------------------------------------------------
+-$rule pointwise(sldFluxVf<-gradv3d_f(sldDisplacement), Tf, sldMu), constraint((cl,cr)->geom_cells) {
+-  $sldFluxVf = $sldMu*dot($gradv3d_f(sldDisplacement), $Tf) ;
++$rule pointwise(sldFluxVf<-sldGradF, Tf, sldMu), constraint((cl,cr)->geom_cells) {
++  $sldFluxVf = $sldMu*dot($sldGradF, $Tf) ;
+ }
+ $rule unit(sldSumFluxVf), constraint(geom_cells) {
+   $sldSumFluxVf = vect3d(0.,0.,0.) ;
+@@ -97,11 +97,11 @@
+ // ---------------------------------------------------------------------------
+ //  Explicit piece 2: transpose term  sldMu (grad w)^T . Sf
+ // ---------------------------------------------------------------------------
+-$rule pointwise(sldShear2ndPart<-gradv3d_f(sldDisplacement), area, sldMu), constraint((cl,cr)->geom_cells) {
++$rule pointwise(sldShear2ndPart<-sldGradF, area, sldMu), constraint((cl,cr)->geom_cells) {
+   const vect3d Sf = $area.sada * $area.n ;
+-  const real sx = $gradv3d_f(sldDisplacement).x.x*Sf.x + $gradv3d_f(sldDisplacement).y.x*Sf.y + $gradv3d_f(sldDisplacement).z.x*Sf.z ;
+-  const real sy = $gradv3d_f(sldDisplacement).x.y*Sf.x + $gradv3d_f(sldDisplacement).y.y*Sf.y + $gradv3d_f(sldDisplacement).z.y*Sf.z ;
+-  const real sz = $gradv3d_f(sldDisplacement).x.z*Sf.x + $gradv3d_f(sldDisplacement).y.z*Sf.y + $gradv3d_f(sldDisplacement).z.z*Sf.z ;
++  const real sx = $sldGradF.x.x*Sf.x + $sldGradF.y.x*Sf.y + $sldGradF.z.x*Sf.z ;
++  const real sy = $sldGradF.x.y*Sf.x + $sldGradF.y.y*Sf.y + $sldGradF.z.y*Sf.z ;
++  const real sz = $sldGradF.x.z*Sf.x + $sldGradF.y.z*Sf.y + $sldGradF.z.z*Sf.z ;
+   $sldShear2ndPart = $sldMu*vect3d(sx,sy,sz) ;
+ }
+ $rule unit(sldSumShear2ndPart), constraint(geom_cells) {
+@@ -117,11 +117,11 @@
+ // ---------------------------------------------------------------------------
+ //  Explicit piece 3: dilatation  sldLambda (div w) Sf
+ // ---------------------------------------------------------------------------
+-$rule pointwise(sldDilatation<-gradv3d_f(sldDisplacement), area, sldLambda), constraint((cl,cr)->geom_cells) {
++$rule pointwise(sldDilatation<-sldGradF, area, sldLambda), constraint((cl,cr)->geom_cells) {
+   const vect3d Sf = $area.sada * $area.n ;
+-  const real divW = $gradv3d_f(sldDisplacement).x.x
+-                  + $gradv3d_f(sldDisplacement).y.y
+-                  + $gradv3d_f(sldDisplacement).z.z ;
++  const real divW = $sldGradF.x.x
++                  + $sldGradF.y.y
++                  + $sldGradF.z.z ;
+   $sldDilatation = $sldLambda*divW*Sf ;
+ }
+ $rule unit(sldSumDilatation), constraint(geom_cells) {
+@@ -209,3 +209,4 @@
+   else if ($fluidLinearSolver == "sgs")  { $fluidLinearSolverSGS   = ~EMPTY ; }
+   else                                   { $fluidLinearSolverpetsc = ~EMPTY ; }
+ }
++
+diff -u -r -x '*.o' -x '*.d' -x '*.cc' -x '*lcc~' -x solid -x '*.log' orig_00cffe5/solid.lh fx/gf/solid.lh
+--- orig_00cffe5/solid.lh	2026-12-25 23:06:02.000000000 +0300
++++ fx/gf/solid.lh	2026-12-26 11:23:57.577321721 +0300
+@@ -10,6 +10,7 @@
+ typedef vector3d<Loci::real_t> vect3d ;
+ 
+ // ----- iteration helper -----
++$type sldGradF store<Loci::tensor3d<Loci::real_t> > ;
+ $type sldNGreaterThanZero param<bool> ;
+ 
+ // ===========================================================================
+diff -u -r -x '*.o' -x '*.d' -x '*.cc' -x '*lcc~' -x solid -x '*.log' orig_00cffe5/stress.loci fx/gf/stress.loci
+--- orig_00cffe5/stress.loci	2026-12-25 23:06:02.000000000 +0300
++++ fx/gf/stress.loci	2026-12-26 11:25:24.069970316 +0300
+@@ -1,5 +1,6 @@
+ #include <Loci.h>
+ #include <cmath>
++#include <cstdio>
+ #include <iostream>
+ 
+ $include "FVM.lh"
+@@ -12,8 +13,26 @@
+ //  (needs the boundary face values sldUDisp_f/sldVDisp_f/sldWDisp_f from the BCs).
+ // ===========================================================================
+ 
++$rule pointwise(sldGradF<-(cr,cl)->(sldDisplacement,cellcenter,gradv3d(sldDisplacement),vol),area), constraint((cl,cr)->geom_cells) {
++  const vect3d d = $cr->$cellcenter-$cl->$cellcenter, n = $area.n ; const real r = 1./dot(d,n) ;
++  { const vect3d gA = ($cr->$gradv3d(sldDisplacement).x*$cl->$vol+$cl->$gradv3d(sldDisplacement).x*$cr->$vol)/($cr->$vol+$cl->$vol) ; const vect3d gT = gA-dot(gA,n)*n ;
++    $sldGradF.x = gT + n*(($cr->$sldDisplacement.x-$cl->$sldDisplacement.x)-dot(gT,d))*r ; }
++  { const vect3d gA = ($cr->$gradv3d(sldDisplacement).y*$cl->$vol+$cl->$gradv3d(sldDisplacement).y*$cr->$vol)/($cr->$vol+$cl->$vol) ; const vect3d gT = gA-dot(gA,n)*n ;
++    $sldGradF.y = gT + n*(($cr->$sldDisplacement.y-$cl->$sldDisplacement.y)-dot(gT,d))*r ; }
++  { const vect3d gA = ($cr->$gradv3d(sldDisplacement).z*$cl->$vol+$cl->$gradv3d(sldDisplacement).z*$cr->$vol)/($cr->$vol+$cl->$vol) ; const vect3d gT = gA-dot(gA,n)*n ;
++    $sldGradF.z = gT + n*(($cr->$sldDisplacement.z-$cl->$sldDisplacement.z)-dot(gT,d))*r ; }
++}
++$rule pointwise(sldGradF<-ci->(sldDisplacement,cellcenter,gradv3d(sldDisplacement)),sldDisplacement_f,facecenter,area), constraint(ci->geom_cells) {
++  const vect3d d = $facecenter-$ci->$cellcenter, n = $area.n ; const real r = 1./dot(d,n) ;
++  { const vect3d gA = $ci->$gradv3d(sldDisplacement).x ; const vect3d gT = gA-dot(gA,n)*n ;
++    $sldGradF.x = gT + n*(($sldDisplacement_f.x-$ci->$sldDisplacement.x)-dot(gT,d))*r ; }
++  { const vect3d gA = $ci->$gradv3d(sldDisplacement).y ; const vect3d gT = gA-dot(gA,n)*n ;
++    $sldGradF.y = gT + n*(($sldDisplacement_f.y-$ci->$sldDisplacement.y)-dot(gT,d))*r ; }
++  { const vect3d gA = $ci->$gradv3d(sldDisplacement).z ; const vect3d gT = gA-dot(gA,n)*n ;
++    $sldGradF.z = gT + n*(($sldDisplacement_f.z-$ci->$sldDisplacement.z)-dot(gT,d))*r ; }
++}
+ $rule pointwise(sldSigma_xx,sldSigma_yy,sldSigma_zz,sldSigma_xy,sldSigma_xz,sldSigma_yz,sldSigma_vm<-
+-                grads(sldUDisp),grads(sldVDisp),grads(sldWDisp),sldMu,sldLambda),
++                grads(sldUDisp),grads(sldVDisp),grads(sldWDisp),sldMu,sldLambda,cellcenter,sldDisplacement,vol),
+   constraint(geom_cells) {
+   const real exx = $grads(sldUDisp).x ;
+   const real eyy = $grads(sldVDisp).y ;
+@@ -44,10 +63,10 @@
+ // it to the face was tried and amplifies the cell-to-cell noise of triangular
+ // meshes (hole.vog), so resolve stress concentrations with the mesh instead.
+ $rule pointwise(sldSigma_xx_f,sldSigma_yy_f,sldSigma_zz_f,sldSigma_xy_f,sldSigma_vm_f<-
+-                gradv3d_f(sldDisplacement),sldMu,sldLambda), constraint(ci->geom_cells) {
+-  const vect3d gu = $gradv3d_f(sldDisplacement).x ;
+-  const vect3d gv = $gradv3d_f(sldDisplacement).y ;
+-  const vect3d gw = $gradv3d_f(sldDisplacement).z ;
++                sldGradF,sldMu,sldLambda,facecenter,area,sldDisplacement_f,ci->(cellcenter,sldDisplacement,vol,sldSigma_xx,sldSigma_yy,sldSigma_xy)), constraint(ci->geom_cells) {
++  const vect3d gu = $sldGradF.x ;
++  const vect3d gv = $sldGradF.y ;
++  const vect3d gw = $sldGradF.z ;
+   const real tr  = gu.x + gv.y + gw.z ;
+   const real sxx = 2.*$sldMu*gu.x + $sldLambda*tr ;
+   const real syy = 2.*$sldMu*gv.y + $sldLambda*tr ;
+@@ -55,6 +74,8 @@
+   const real sxy = $sldMu*(gu.y + gv.x) ;
+   const real sxz = $sldMu*(gu.z + gw.x) ;
+   const real syz = $sldMu*(gv.z + gw.y) ;
++  if($area.n.z>0.5) fprintf(stderr,"CC %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g\n",$ci->$cellcenter.x,$ci->$cellcenter.y,$ci->$sldDisplacement.x,$ci->$sldDisplacement.y,$ci->$sldSigma_xx,$ci->$sldSigma_yy,$ci->$sldSigma_xy,$ci->$vol);
++  if(fabs($area.n.z)<0.5) fprintf(stderr,"FF %.10g %.10g %.10g %.10g %.10g %.10g %.10g %.10g\n",$facecenter.x,$facecenter.y,$sldDisplacement_f.x,$sldDisplacement_f.y,sxx,syy,sxy,$area.sada);
+   $sldSigma_xx_f = sxx ;
+   $sldSigma_yy_f = syy ;
+   $sldSigma_zz_f = szz ;

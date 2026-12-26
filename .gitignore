@@ -26,3 +26,6 @@ crash_dump.*
 # Large meshes (> 1 MB) live in ../meshes; benchmarks/hole.vog is a symlink there.
 benchmarks/hole.ccm
 benchmarks/hole.pw
+
+# ---- stored runs: listed in RUNS.md, kept locally and in the backup ----
+runs/

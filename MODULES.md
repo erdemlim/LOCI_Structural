@@ -2,7 +2,7 @@
 
 One line per source file: what happens there, the main variables it computes, and the `.vars`
 settings it reads.  How to use the settings: `cases/tutorial/tutorial.vars`.  The equations:
-`report/main.pdf`.
+`report/main.pdf`.  Stored runs: `RUNS.md`.
 
 ## One iteration, in order
 

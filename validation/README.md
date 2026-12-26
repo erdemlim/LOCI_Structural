@@ -11,7 +11,8 @@ Rapor: `../report/main.pdf`. Hatalar hücre ve yüz merkezi değerlerinden ölç
 | `4_lame_ring/` | İç basınçlı halka, b/a=2 | L1-L5 | Lamé |
 | `5_convergence/` | Anderson derinliği, ν, iç tolerans | (1-4'ün ağları) | – |
 | `6_checks/` | Gövde kuvveti, 1/4 süreç karşılaştırması | (1-4'ün ağları) | kesin |
-| `7_ablation/` | Düzeltmelerin tek tek etkisi (deneme derlemelerinin ham çıktısı) | – | – |
+| `7_ablation/` | Düzeltmelerin tek tek etkisi (Table 3), deneme derlemelerinin farkları | (1, 3, 4'ün ağları) | kesin |
+| `8_development/` | Geliştirme sırasındaki denemeler, eski çözücü sürümleriyle | – | – |
 
 Her vakada: `make_mesh.py` (Salome kaynağı), `meshes/` (`.vog` + Salome için `.med`),
 `<vaka>.vars`, `runs/<mesh>/` (log, `.vtu`, `status`), `results.csv`.
@@ -26,4 +27,5 @@ python3 common/convergence_study.py     # 5_convergence
 python3 ../report/scripts/figures.py    # ../report/figures, 5_convergence/residuals.pdf
 python3 common/fem_check.py             # Q9 sonlu eleman referans değerleri
 ```
-Bütünlük: `sha256sum -c SHA256SUMS`. Yedek: `/mnt/d/PhD_yedek/FVM_structural_2026-12-26_duzeltilmis/`
+Bütün koşuların listesi: `../RUNS.md` (`python3 common/index_runs.py`).
+Bütünlük: `sha256sum -c SHA256SUMS` (repodaki dosyalar), `sha256sum -c SHA256SUMS_runs` (koşular ve `.med`; repoda yok). Yedek: `/mnt/d/PhD_yedek/FVM_structural_2026-12-26_duzeltilmis/`
