@@ -1,5 +1,7 @@
 # What each module controls
 
+Installation and first run: `README.md`.
+
 One line per source file: what happens there, the main variables it computes, and the `.vars`
 settings it reads.  How to use the settings: `cases/tutorial/tutorial.vars`.  The equations:
 `report/main.pdf`.  Stored runs: `RUNS.md`.
@@ -43,7 +45,7 @@ Loci orders the rules by their data dependencies, so this is the logical order, 
 
 | File | What it controls | Settings |
 |---|---|---|
-| `main.loci` | Program start: reads the case and mesh, checks the boundary options and formulas and stops on an error, groups the boundary faces, sets the PETSc default, starts the solution | `PETSCSolverControls` |
+| `main.loci` | Program start: reads the case and mesh, checks the boundary options, formulas and linear solver name and stops on an error, groups the boundary faces, sets the PETSc default, starts the solution | `PETSCSolverControls` |
 | `varFileInputs.loci` | Declares the settings with their defaults; Lame constants from E and nu; body force, constant and as a formula; thermal stress (3 lambda + 2 mu) alpha (T - T0) from a given temperature | `sldE`, `sldNu`, `sldBodyForceX`, `sldBodyForceY`, `sldBodyForceZ`, `sldBodyForceField`, `sldAlpha`, `sldTRef`, `sldTemperatureField` |
 | `initialValues.loci` | Displacement at iteration 0 | `sldU_init`, `sldV_init`, `sldW_init` |
 | `convergenceCheck.loci` | Force imbalance (right-hand side of the linear systems), residual table, decision to stop | `epsilon`, `stop_iter`, `print_freq` |
@@ -55,7 +57,6 @@ Loci orders the rules by their data dependencies, so this is the logical order, 
 |---|---|---|
 | `linearSolverFSGS.loci` | Gauss-Seidel (`fsgs`), from flowPsi | `gauss_seidel_iter` |
 | `linearSolverSGS.loci` | Symmetric Gauss-Seidel (`sgs`), from flowPsi | `gauss_seidel_iter` |
-| `linearSolverLSGS.loci` | `lsgs`, from flowPsi; does not converge in the tutorial case, do not use | - |
 
 PETSc (`petsc`, default) is called through Loci and has no file here; its settings are in
 `PETSCSolverControls` (default set in `main.loci`).  Tutorial case: 36 iterations with `petsc`, 170 with `fsgs`, 175 with `sgs`.
@@ -63,8 +64,4 @@ PETSc (`petsc`, default) is called through Loci and has no file here; its settin
 ## Headers
 
 `solid.lh` declares the solver variables, `include/flowPsi.lh` and `include/flowTypes.h` those of the
-flowPsi linear solvers.  `include/bcTools.h` and `include/readGrid.h` are used by `plot.loci`,
-`include/periodic.h` by `linearSolverLSGS.loci`.
-
-Not used by any source file: `flowPsiIO.h`, `gridComponent.h`, `initialConditions.h`,
-`interpolate_file.h`, `inviscidFlux.h`, `root.h` (all in `include/`).
+flowPsi linear solvers.  `include/bcTools.h` and `include/readGrid.h` are used by `plot.loci`.

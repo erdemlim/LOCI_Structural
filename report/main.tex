@@ -22,13 +22,13 @@
 \newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
 \newcommand{\OO}{\mathcal{O}}
 \title{\textbf{A Cell-Centred Finite Volume Method for\\ Linear Elasticity on Unstructured Meshes}\\[4pt]
-\large Derivation and verification of the \texttt{FVM\_structural} solver}
+\large Derivation and verification of the \texttt{FVM\_structural\_segregated} solver}
 \author{}
 \date{26 December 2026}
 \begin{document}
 \maketitle
 \begin{abstract}\noindent
-This report documents the mathematical model, the discretisation and the verification of \texttt{FVM\_structural}, a finite volume
+This report documents the mathematical model, the discretisation and the verification of \texttt{FVM\_structural\_segregated}, a finite volume
 solver built on the Loci framework. The equations of static, small-strain, isotropic linear elasticity are derived in integral form
 from the momentum balance and discretised by a second-order cell-centred finite volume method on arbitrary polyhedral cells. A
 consistent face gradient for non-orthogonal faces, a boundary closure that generates all boundary conditions from a single traction law,

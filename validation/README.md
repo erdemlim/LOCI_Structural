@@ -1,6 +1,6 @@
 # validation: mesh bağımsızlık çalışması ve literatür karşılaştırması
 
-Çözücü: `structural-bc-anderson` dalı, tutarlı yüz gradyanı ve ortak sınır kapanışıyla. Koşular 2026-12-26.
+Çözücü: `FVM_structural_segregated` (bu paket). Koşular 2026-12-26.
 Rapor: `../report/main.pdf`. Hatalar hücre ve yüz merkezi değerlerinden ölçülür (`common/raw.py`), düğüm ortalamasından değil.
 
 | Klasör | Vaka | Mesh'ler | Referans |
@@ -15,7 +15,6 @@ Rapor: `../report/main.pdf`. Hatalar hücre ve yüz merkezi değerlerinden ölç
 | `9_mms_3d/` | 3B üretilmiş çözüm (`waves_disp`, `waves_mixed`, sıcaklıkla `thermal`), hidrostatik blok (`tank`), serbest genleşme (`expansion`) | H1-H4 düzgün, D1-D3 bozulmuş, T1-T4 dört yüzlü | kesin (`problems.py`) |
 | `10_thermal_ring/` | Isıtılan halka, logaritmik sıcaklık | `4_lame_ring` mesh'leri | kesin |
 | `11_experiment/` | Delikli çekme numunesi (3B), DIC ölçümüyle karşılaştırma; `data/` Tröger ve ark., CC BY 4.0 | L1-L4 | deney |
-| `8_development/` | Geliştirme sırasındaki denemeler, eski çözücü sürümleriyle | – | – |
 
 Her vakada: `make_mesh.py` (Salome kaynağı), `meshes/` (`.vog` + Salome için `.med`),
 `<vaka>.vars`, `runs/<mesh>/` (log, `.vtu`, `status`), `results.csv`.
@@ -34,4 +33,4 @@ python3 ../report/scripts/figures.py    # ../report/figures, 5_convergence/resid
 python3 common/fem_check.py             # Q9 sonlu eleman referans değerleri
 ```
 Bütün koşuların listesi: `../RUNS.md` (`python3 common/index_runs.py`).
-Bütünlük: `sha256sum -c SHA256SUMS` (repodaki dosyalar), `sha256sum -c SHA256SUMS_runs` (koşular ve `.med`; repoda yok). Yedek: `/mnt/d/PhD_yedek/FVM_structural_2026-12-26_duzeltilmis/`
+Bütünlük: `sha256sum -c SHA256SUMS` (repodaki dosyalar), `sha256sum -c SHA256SUMS_runs` (koşular ve `.med`; repoda yok). Yedek: `/mnt/d/PhD_yedek/FVM_structural_segregated_2026-12-26/`

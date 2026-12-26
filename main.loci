@@ -41,6 +41,10 @@ static void checkInputs(fact_db &facts) {
         sldCheckOption(ol,*oi,vec) ;
       }
     }
+    where = "fluidLinearSolver" ;
+    param<string> ls ;
+    ls = facts.get_variable("fluidLinearSolver") ;
+    if(*ls != "petsc" && *ls != "fsgs" && *ls != "sgs") throw Loci::StringError("unknown linear solver " + *ls + " (use petsc, fsgs, sgs)") ;
     where = "sldBodyForceField" ;
     param<options_list> bf ;
     bf = facts.get_variable("sldBodyForceField") ;

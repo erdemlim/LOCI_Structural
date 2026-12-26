@@ -59,13 +59,13 @@ def main():
     print("\nKf = max sigma_theta(r=a) / sigma_inf = %.3f   (analytic infinite plate = 3.000)" % Kf)
     print("min sigma_theta/sigma at edge = %.3f   (analytic at theta=0 = -1.000)" % (stt[edge].min()/g.sigma))
 
-    print("\nsigma_theta along hole edge vs analytic  sigma*(1-2cos2theta):")
-    print("%-10s %-14s %-14s %-8s" % ("theta(deg)", "LOCI/sigma", "analytic/sigma", "err"))
-    order = np.argsort(th[edge]); te = th[edge][order]; se = stt[edge][order]
+    print("\nsigma_theta near the hole edge vs Kirsch at the radius of each node:")
+    print("%-10s %-8s %-14s %-14s %-12s" % ("theta(deg)", "r/a", "LOCI/sigma", "Kirsch/sigma", "difference"))
+    ke = kirsch(r[edge], th[edge], g.a, g.sigma)[1]
+    order = np.argsort(th[edge]); te = th[edge][order]; re_ = r[edge][order]; se = stt[edge][order]; ke = ke[order]
     for frac in np.linspace(0, 1, 10):
-        i = int(frac*(len(te)-1)); ana = 1-2*np.cos(2*te[i])
-        print("%-10.1f %-14.3f %-14.3f %+6.1f%%" % (np.degrees(te[i]), se[i]/g.sigma, ana,
-              100*(se[i]/g.sigma-ana)/ana if abs(ana) > 1e-6 else 0))
+        i = int(frac*(len(te)-1))
+        print("%-10.1f %-8.3f %-14.3f %-14.3f %+.3f" % (np.degrees(te[i]), re_[i]/g.a, se[i]/g.sigma, ke[i]/g.sigma, (se[i]-ke[i])/g.sigma))
 
     # full-field RMS error over the analytic Kirsch sigma_theta (r > a)
     out = r > g.a*1.001

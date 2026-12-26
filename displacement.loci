@@ -173,7 +173,6 @@ $rule pointwise(sldWInt_L<-sldFluxFf)       { $sldWInt_L = $sldFluxFf[2] ; }
 //  Linear-solver selection (generic solver kept; instantiated on sld* systems)
 // ===========================================================================
 $type FSGSScalarSolve(sldUInt) store<real> ;  $type FSGSScalarSolve(sldVInt) store<real> ;  $type FSGSScalarSolve(sldWInt) store<real> ;
-$type LSGSScalarSolve(sldUInt) store<real> ;  $type LSGSScalarSolve(sldVInt) store<real> ;  $type LSGSScalarSolve(sldWInt) store<real> ;
 $type SGSScalarSolve(sldUInt)  store<real> ;  $type SGSScalarSolve(sldVInt)  store<real> ;  $type SGSScalarSolve(sldWInt)  store<real> ;
 $type petscScalarSolve(sldUInt) store<real> ; $type petscScalarSolve(sldVInt) store<real> ; $type petscScalarSolve(sldWInt) store<real> ;
 
@@ -181,9 +180,6 @@ $rule pointwise(sldUStar<-FSGSScalarSolve(sldUInt)),constraint(geom_cells,fluidL
 $rule pointwise(sldVStar<-FSGSScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverFSGS) { $sldVStar = $FSGSScalarSolve(sldVInt) ; }
 $rule pointwise(sldWStar<-FSGSScalarSolve(sldWInt)),constraint(geom_cells,fluidLinearSolverFSGS) { $sldWStar = $FSGSScalarSolve(sldWInt) ; }
 
-$rule pointwise(sldUStar<-LSGSScalarSolve(sldUInt)),constraint(geom_cells,fluidLinearSolverLSGS) { $sldUStar = $LSGSScalarSolve(sldUInt) ; }
-$rule pointwise(sldVStar<-LSGSScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverLSGS) { $sldVStar = $LSGSScalarSolve(sldVInt) ; }
-$rule pointwise(sldWStar<-LSGSScalarSolve(sldWInt)),constraint(geom_cells,fluidLinearSolverLSGS) { $sldWStar = $LSGSScalarSolve(sldWInt) ; }
 
 $rule pointwise(sldUStar<-SGSScalarSolve(sldUInt)),constraint(geom_cells,fluidLinearSolverSGS) { $sldUStar = $SGSScalarSolve(sldUInt) ; }
 $rule pointwise(sldVStar<-SGSScalarSolve(sldVInt)),constraint(geom_cells,fluidLinearSolverSGS) { $sldVStar = $SGSScalarSolve(sldVInt) ; }
@@ -199,13 +195,11 @@ $rule pointwise(sldDisplacementStar<-sldDisplacement, sldUStar, sldVStar, sldWSt
 }
 
 // Map the fluidLinearSolver string to the corresponding constraint
-$rule constraint(fluidLinearSolverLSGS,fluidLinearSolverFSGS,fluidLinearSolverSGS,fluidLinearSolverpetsc<-fluidLinearSolver) {
+$rule constraint(fluidLinearSolverFSGS,fluidLinearSolverSGS,fluidLinearSolverpetsc<-fluidLinearSolver) {
   $fluidLinearSolverFSGS  = EMPTY ;
-  $fluidLinearSolverLSGS  = EMPTY ;
   $fluidLinearSolverSGS   = EMPTY ;
   $fluidLinearSolverpetsc = EMPTY ;
-  if      ($fluidLinearSolver == "lsgs") { $fluidLinearSolverLSGS  = ~EMPTY ; }
-  else if ($fluidLinearSolver == "fsgs") { $fluidLinearSolverFSGS  = ~EMPTY ; }
+  if      ($fluidLinearSolver == "fsgs") { $fluidLinearSolverFSGS  = ~EMPTY ; }
   else if ($fluidLinearSolver == "sgs")  { $fluidLinearSolverSGS   = ~EMPTY ; }
   else                                   { $fluidLinearSolverpetsc = ~EMPTY ; }
 }

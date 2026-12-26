@@ -131,7 +131,6 @@ $type sldWStar store<real> ;
 // ===========================================================================
 $type fluidLinearSolver      param<std::string> ;
 $type fluidLinearSolverFSGS  Constraint ;
-$type fluidLinearSolverLSGS  Constraint ;
 $type fluidLinearSolverSGS   Constraint ;
 $type fluidLinearSolverpetsc Constraint ;
 $type gauss_seidel_iter      param<int> ;
