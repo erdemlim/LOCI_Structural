@@ -39,7 +39,8 @@ $type sldLambda param<real> ;     // Lame lambda
 $type sldBodyForceX param<real> ;  // f components, read from .vars
 $type sldBodyForceY param<real> ;
 $type sldBodyForceZ param<real> ;
-$type sldBodyForce param<vect3d> ; // f, force per unit volume (assembled)
+$type sldBodyForceField param<options_list> ; // <fx=..,fy=..,fz=..>, formulas; added to the constants
+$type sldBodyForce store<vect3d> ; // f, force per unit volume, at the cell centres
 
 // ===========================================================================
 //  Solver controls  (sldURelax structural; the rest are SHARED/kept)
@@ -62,18 +63,12 @@ $type sldDisplacement_initial store<vect3d> ;
 //  Boundary conditions  (.vars keywords: sldFixedDisp / sldTraction /
 //                         sldPressure / sldMixed / sldSymmetry)
 // ===========================================================================
-$type sldDispWall store<vect3d> ;   // prescribed boundary displacement w_B
-$type sldTWall    store<vect3d> ;   // prescribed boundary traction t_B
-$type sldPWall    store<real> ;     // prescribed boundary pressure, t = -p n
 $type sldBCMask   store<vect3d> ;   // 1 = displacement component prescribed
 $type sldBCDisp   store<vect3d> ;   // its value (masked components)
 $type sldBCTrac   store<vect3d> ;   // traction (unmasked components)
 $type sldBCForceDens store<vect3d> ; // resulting face traction incl. reactions
 $type sldBndExtrap   param<int> ;    // 1 = extrapolate the boundary stress (gradient.loci)
 
-$type sldDispWall_BCoption Constraint ;
-$type sldTWall_BCoption    Constraint ;
-$type sldPWall_BCoption    Constraint ;
 
 $type sldFixedDisp_BC Constraint ;
 $type sldTraction_BC  Constraint ;
@@ -100,6 +95,7 @@ $type boundaryNormalDistanceMag store<real> ;
 //  gradient.loci -- displacement gradient at the faces, rows = grad u, grad v, grad w
 // ===========================================================================
 $type sldGradF    store<Loci::tensor3d<Loci::real_t> > ;  // interior faces
+$type sldGradC    store<Loci::tensor3d<Loci::real_t> > ;  // cells, for the boundary closure
 $type sldGradM    store<Loci::Array<real,6> > ;   // least squares for grad(grad w): matrix
 $type sldGradS    store<Loci::Array<real,27> > ;  //   and right-hand sides
 $type sldBndGrad  store<Loci::tensor3d<Loci::real_t> > ;  // boundary faces

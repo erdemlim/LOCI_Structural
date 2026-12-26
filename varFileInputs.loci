@@ -1,5 +1,6 @@
 #include <Loci.h>
 #include <iostream>
+#include "sldField.h"
 
 using std::cerr ;
 using std::endl ;
@@ -34,8 +35,16 @@ $rule singleton(sldLambda<-sldE,sldNu) {
 $rule default(sldBodyForceX) { $sldBodyForceX = 0.0 ; }
 $rule default(sldBodyForceY) { $sldBodyForceY = 0.0 ; }
 $rule default(sldBodyForceZ) { $sldBodyForceZ = 0.0 ; }
-$rule singleton(sldBodyForce<-sldBodyForceX,sldBodyForceY,sldBodyForceZ) {
-  $sldBodyForce = vect3d($sldBodyForceX,$sldBodyForceY,$sldBodyForceZ) ;
+// Position-dependent part, e.g. sldBodyForceField: <fy="-9810*(1+0.1*x)">
+$rule default(sldBodyForceField) { $sldBodyForceField = options_list() ; }
+$rule pointwise(sldBodyForce<-sldBodyForceX,sldBodyForceY,sldBodyForceZ,sldBodyForceField,cellcenter),
+  constraint(geom_cells), option(disable_threading) {
+  const char *names[3] = {"fx","fy","fz"} ;
+  vect3d f($sldBodyForceX,$sldBodyForceY,$sldBodyForceZ) ;
+  for(int k=0;k<3;++k)
+    if($sldBodyForceField.optionExists(names[k]))
+      f[k] += sldScalarOption($sldBodyForceField,names[k],"kg/m/m/s/s",$cellcenter) ;
+  $sldBodyForce = f ;
 }
 
 // ----- solver controls -----

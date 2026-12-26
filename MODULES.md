@@ -24,7 +24,7 @@ Loci orders the rules by their data dependencies, so this is the logical order, 
 | File | What it controls | Main variables | Settings |
 |---|---|---|---|
 | `displacement.loci` | Equilibrium equation: implicit coefficients, explicit terms (non-orthogonal, transpose, dilatation, body force), the three linear systems, choice of the linear solver | `sldSumFluxCf` (diagonal), `sldFluxFf` (neighbours), `sldB` (right-hand side), `sldDisplacementStar` | `sldURelax`, `fluidLinearSolver` |
-| `gradient.loci` | Displacement gradient on interior faces, exact for linear fields on distorted meshes; extrapolation of the gradient to the boundary for the stress | `sldGradF`, `sldBndGrad` | `sldBndExtrap` |
+| `gradient.loci` | Displacement gradient on interior faces, exact for linear fields on distorted meshes; gradient used by the boundary conditions (corner tetrahedra take it from their neighbour); extrapolation of the gradient to the boundary for the stress | `sldGradF`, `sldGradC`, `sldBndGrad` | `sldBndExtrap` |
 | `update.loci` | Step from iteration n to n+1 with Anderson acceleration, for cells and boundary faces together | `sldDisplacement`, `sldDispJump`, `sldAAGam` (weights) | `sldAndersonDepth` |
 | `stress.loci` | Strain, Cauchy stress and von Mises stress in the cells and on the boundary faces | `sldSigma_xx` ... `sldSigma_yz`, `sldSigma_vm`, `sldSigmaF` (boundary) | - |
 | `geom.loci` | Mesh geometry: centroid distances, S = E + T split | `distanceVec`, `Ef`, `Tf` | - |
@@ -34,6 +34,7 @@ Loci orders the rules by their data dependencies, so this is the logical order, 
 | File | Boundary | Options |
 |---|---|---|
 | `include/sldBoundary.h` | The relation between traction, displacement and normal derivative on one face; all boundary conditions use it | - |
+| `include/sldField.h` | Reads a value that is a number or a formula of x, y, z, and evaluates it | - |
 | `traction.loci` | `sldTraction`, `sldPressure`, `sldMixed`; also the boundary displacement, face force and matrix entry of these and of `sldFixedDisp` | `sldTWall`, `sldPWall`, `sldFixU`, `sldFixV`, `sldFixW` |
 | `fixedDisp.loci` | `sldFixedDisp`: reads the prescribed displacement | `sldDispWall` |
 | `symmetryBC.loci` | `sldSymmetry`: symmetry plane | - |
@@ -42,8 +43,8 @@ Loci orders the rules by their data dependencies, so this is the logical order, 
 
 | File | What it controls | Settings |
 |---|---|---|
-| `main.loci` | Program start: reads the case and mesh, checks the options of `sldMixed`, groups the boundary faces, sets the PETSc default, starts the solution | `PETSCSolverControls` |
-| `varFileInputs.loci` | Declares the settings with their defaults; Lame constants from E and nu; body force | `sldE`, `sldNu`, `sldBodyForceX`, `sldBodyForceY`, `sldBodyForceZ` |
+| `main.loci` | Program start: reads the case and mesh, checks the boundary options and formulas and stops on an error, groups the boundary faces, sets the PETSc default, starts the solution | `PETSCSolverControls` |
+| `varFileInputs.loci` | Declares the settings with their defaults; Lame constants from E and nu; body force, constant and as a formula | `sldE`, `sldNu`, `sldBodyForceX`, `sldBodyForceY`, `sldBodyForceZ`, `sldBodyForceField` |
 | `initialValues.loci` | Displacement at iteration 0 | `sldU_init`, `sldV_init`, `sldW_init` |
 | `convergenceCheck.loci` | Force imbalance (right-hand side of the linear systems), residual table, decision to stop | `epsilon`, `stop_iter`, `print_freq` |
 | `plot.loci` | Field output for ParaView (`extract -vtk`); cell and boundary-face values without averaging (`output/sldCell_val.*`, `sldFace_val.*`) | `plot_freq`, `plot_modulo` |

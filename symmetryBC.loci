@@ -14,9 +14,9 @@ $include "solid.lh"
 //  the cell centre; without it the error on distorted meshes does not converge.
 // ===========================================================================
 
-$rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,gradv3d(sldDisplacement)),
+$rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,sldGradC),
                 area,distanceVec,sldMu,sldLambda), constraint(sldSymmetry_BC) {
-  const vect3d gc[3] = {$ci->$gradv3d(sldDisplacement).x,$ci->$gradv3d(sldDisplacement).y,$ci->$gradv3d(sldDisplacement).z} ;
+  const vect3d gc[3] = {$ci->$sldGradC.x,$ci->$sldGradC.y,$ci->$sldGradC.z} ;
   sldFaceClosure f ;
   f.setTangential(gc,$area.n) ;
   f.symmetry($ci->$sldDisplacement,$distanceVec,$area.n,$sldMu,$sldLambda) ;

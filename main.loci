@@ -4,30 +4,55 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include "sldField.h"
 
 using namespace std ;
 
-// sldMixed treats an absent sldFix* as "free", so a misspelled option would be
-// dropped silently.  Reject anything it does not know.
-static void checkMixedBCOptions(fact_db &facts) {
-  param<options_list> bc_info ;
-  bc_info = facts.get_variable("boundary_conditions") ;
-  options_list::option_namelist nl = bc_info->getOptionNameList() ;
-  for(options_list::option_namelist::const_iterator li=nl.begin();li!=nl.end();++li) {
-    if(bc_info->getOptionValueType(*li) != Loci::FUNCTION) continue ;
-    string name ;
-    options_list::arg_list args ;
-    bc_info->getOption(*li,name,args) ;
-    if(name != "sldMixed") continue ;
-    options_list ol ;
-    ol.Input(args) ;
-    options_list::option_namelist on = ol.getOptionNameList() ;
-    for(options_list::option_namelist::const_iterator oi=on.begin();oi!=on.end();++oi)
-      if(*oi != "sldFixU" && *oi != "sldFixV" && *oi != "sldFixW" && *oi != "sldTWall") {
-        cerr << "sldMixed on " << *li << ": unknown option '" << *oi
-             << "' (use sldFixU, sldFixV, sldFixW, sldTWall)" << endl ;
-        Loci::Abort() ;
+// Check the boundary options and all formulas before the run starts.  A misspelled
+// option would otherwise be dropped silently (sldMixed: absent sldFix* = "free").
+static void checkInputs(fact_db &facts) {
+  // type, required option, optional options; upper case V in front = three values
+  static const char *known[][3] = {{"sldFixedDisp","VsldDispWall",""}, {"sldTraction","VsldTWall",""},
+    {"sldPressure","SsldPWall",""}, {"sldMixed","","SsldFixU SsldFixV SsldFixW VsldTWall"}, {"sldSymmetry","",""}} ;
+  string where ;
+  try {
+    param<options_list> bc_info ;
+    bc_info = facts.get_variable("boundary_conditions") ;
+    options_list::option_namelist nl = bc_info->getOptionNameList() ;
+    for(options_list::option_namelist::const_iterator li=nl.begin();li!=nl.end();++li) {
+      string type ;
+      options_list ol ;
+      if(bc_info->getOptionValueType(*li) == Loci::FUNCTION) {
+        options_list::arg_list args ;
+        bc_info->getOption(*li,type,args) ;
+        ol.Input(args) ;
       }
+      else bc_info->getOption(*li,type) ;
+      where = *li + "=" + type ;
+      int k = 0 ;
+      while(k < 5 && type != known[k][0]) ++k ;
+      if(k == 5) throw Loci::StringError("unknown boundary condition (use sldFixedDisp, sldTraction, sldPressure, sldMixed, sldSymmetry)") ;
+      const string req = known[k][1], all = " " + req + " " + known[k][2] + " " ;
+      if(req != "" && !ol.optionExists(req.substr(1))) throw Loci::StringError("option " + req.substr(1) + " is missing") ;
+      options_list::option_namelist on = ol.getOptionNameList() ;
+      for(options_list::option_namelist::const_iterator oi=on.begin();oi!=on.end();++oi) {
+        const bool vec = all.find(" V" + *oi + " ") != string::npos ;
+        if(!vec && all.find(" S" + *oi + " ") == string::npos) throw Loci::StringError("unknown option " + *oi) ;
+        sldCheckOption(ol,*oi,vec) ;
+      }
+    }
+    where = "sldBodyForceField" ;
+    param<options_list> bf ;
+    bf = facts.get_variable("sldBodyForceField") ;
+    options_list::option_namelist on = bf->getOptionNameList() ;
+    for(options_list::option_namelist::const_iterator oi=on.begin();oi!=on.end();++oi) {
+      if(*oi != "fx" && *oi != "fy" && *oi != "fz") throw Loci::StringError("unknown option " + *oi + " (use fx, fy, fz)") ;
+      sldCheckOption(*bf,*oi,false) ;
+    }
+  }
+  catch(Loci::BasicException &e) {
+    if(Loci::MPI_rank == 0) { cerr << "INPUT ERROR in " << where << ": " ; e.Print(cerr) ; cerr << endl ; }
+    Loci::Abort() ;
   }
 }
 
@@ -149,9 +174,9 @@ int main(int argc, char *argv[])
 
     // Subroutine for parsing the .vars file input and setting up constraints
     // to apply BCs with the name of the assigned BC and with an appended "_BC"
+    checkInputs(facts) ;
     setupBoundaryConditions(facts) ;
-    checkMixedBCOptions(facts) ;
-    vector<string> types ;
+        vector<string> types ;
     types.push_back("sldFixedDisp_BC") ;
     types.push_back("sldTraction_BC") ;
     types.push_back("sldPressure_BC") ;

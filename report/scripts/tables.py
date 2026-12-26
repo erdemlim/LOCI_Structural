@@ -23,3 +23,6 @@ H = rows("3_plate_hole");
 for q in H: q["err"] = 100*abs(float(q["Kt"])/(3.0858 if q["mesh"][1:3] == "10" else 3.0051)-1)
 write("hole", bh + ["hole faces", r"$K_t$", r"dev. [\%]", "$p$", r"$\sigma_{\theta\theta}(0)/\sigma_\infty$"], base + [("nhole", "%.0f"), ("Kt", "%.4f"), ("err", "%.3f"), ("p_Kt", "%.2f"), ("Kmin", "%.4f")], H, lambda a, b: a["mesh"][:3] != b["mesh"][:3])
 write("ring", bh + [r"$u_r$", "$p$", r"$\sigma_{\theta\theta}$, int.", "$p$", r"$\sigma_{\theta\theta}$, all", "$p$", r"$\sigma_{\theta\theta}(a)$", "$p$"], base + [x for k in ("ur_l2_pct", "sth_int_pct", "sth_l2_pct", "sth_a_err_pct") for x in ((k, "%.4f"), ("p_"+k, "%.2f"))], rows("4_lame_ring"))
+D = [dict(q, mesh={"H": "hexahedra", "D": "distorted", "T": "tetrahedra"}[q["mesh"][0]], fam=q["mesh"][0]) for q in rows("9_mms_3d")]
+for p, n in (("waves_mixed", "mms"), ("tank", "tank")):
+    write(n, bh + [r"$\w$, cells", "$p$", r"$\sig$, cells", "$p$", r"$\sig$, faces", "$p$"], base + [x for k in ("u", "s", "s_f") for x in ((k, "%.4f"), ("p_"+k, "%.2f"))], [q for q in D if q["problem"] == p], lambda a, b: a["fam"] != b["fam"])

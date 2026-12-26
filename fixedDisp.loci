@@ -1,7 +1,7 @@
 #include <Loci.h>
 #include <math.h>
 #include <iostream>
-#include "sldBoundary.h"
+#include "sldField.h"
 
 $include "FVM.lh"
 $include "solid.lh"
@@ -9,15 +9,13 @@ $include "solid.lh"
 // ===========================================================================
 //  fixedDisp.loci  --  Dirichlet (prescribed-displacement) boundary, w = w_B.
 //  .vars:  BC_x = sldFixedDisp(sldDispWall=[ux,uy,uz])
+//  Each value is a number or a formula of x, y, z in quotes (include/sldField.h).
 //  All three components are prescribed; the face force is the reaction computed
 //  by the common boundary closure in traction.loci.
 // ===========================================================================
 
-$rule pointwise(sldDispWall<-BC_options), constraint(sldDispWall_BCoption) {
-  $BC_options.getOptionUnits("sldDispWall","m",$sldDispWall) ;
-}
-$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->sldDispWall), constraint(sldFixedDisp_BC) {
+$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->BC_options,facecenter), constraint(sldFixedDisp_BC), option(disable_threading) {
   $sldBCMask = vect3d(1.,1.,1.) ;
-  $sldBCDisp = $ref->$sldDispWall ;
+  $sldBCDisp = sldVectorOption($ref->$BC_options,"sldDispWall","m",$facecenter) ;
   $sldBCTrac = vect3d(0.,0.,0.) ;
 }

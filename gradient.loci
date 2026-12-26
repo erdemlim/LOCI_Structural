@@ -29,6 +29,36 @@ $rule pointwise(sldGradF<-(cr,cl)->(sldDisplacement,gradv3d(sldDisplacement),vol
 }
 
 // ---------------------------------------------------------------------------
+//  Gradient used by the boundary closure (traction.loci, symmetryBC.loci).
+//  Normally the gradient of the cell itself.  A cell with a single interior
+//  neighbour (corner tetrahedron with three boundary faces) and given tractions
+//  can rotate about the line to that neighbour: its own gradient then depends on
+//  boundary values that depend on it, and the iteration drifts away.  Such a cell
+//  takes the gradient of its neighbour, which is also exact for linear fields.
+// ---------------------------------------------------------------------------
+$type sldNbGrad store<Loci::Array<real,10> > ;   // sum of the neighbours' gradients, their number
+$rule unit(sldNbGrad), constraint(geom_cells) { for(int i=0;i<10;++i) $sldNbGrad[i] = 0. ; }
+static inline Loci::Array<real,10> nbRow(const Loci::tensor3d<real> &g) {
+  const real r[10] = {g.x.x,g.x.y,g.x.z,g.y.x,g.y.y,g.y.z,g.z.x,g.z.y,g.z.z,1.} ;
+  Loci::Array<real,10> a ;
+  for(int i=0;i<10;++i) a[i] = r[i] ;
+  return a ;
+}
+$rule apply(cl->sldNbGrad<-cr->gradv3d(sldDisplacement))[Loci::Summation], constraint((cl,cr)->geom_cells) {
+  join($cl->$sldNbGrad,nbRow($cr->$gradv3d(sldDisplacement))) ;
+}
+$rule apply(cr->sldNbGrad<-cl->gradv3d(sldDisplacement))[Loci::Summation], constraint((cl,cr)->geom_cells) {
+  join($cr->$sldNbGrad,nbRow($cl->$gradv3d(sldDisplacement))) ;
+}
+$rule pointwise(sldGradC<-gradv3d(sldDisplacement),sldNbGrad), constraint(geom_cells) {
+  $sldGradC = $gradv3d(sldDisplacement) ;
+  if($sldNbGrad[9] < 1.5 && $sldNbGrad[9] > 0.5) {
+    const real *g = &$sldNbGrad[0] ;
+    $sldGradC = Loci::tensor3d<real>(vect3d(g[0],g[1],g[2]),vect3d(g[3],g[4],g[5]),vect3d(g[6],g[7],g[8])) ;
+  }
+}
+
+// ---------------------------------------------------------------------------
 //  Boundary faces: extrapolate the cell gradient to the face,
 //      G_f = G_C + (grad G).d ,
 //  with grad G from least squares over the interior neighbours,

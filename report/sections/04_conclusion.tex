@@ -6,7 +6,9 @@ implemented in parallel on Loci, and verified. The main findings are:
 the term $\G_t\dd$ in the boundary value; neither is sufficient alone.
 \item Tip deflection, stress concentration and edge stress converge with approximately second order, and the mesh-independent values agree with
 independent finite element and analytical references to about 0.01\%.
-\item Second-order edge stress was obtained by extrapolating the tangential gradient from the cell centre to the face.
+\item Second-order edge stress was obtained on meshes that are regular near the boundary, by extrapolating the tangential gradient from the cell centre to the face.
+\item In three dimensions the displacement converges with second order on hexahedra, distorted hexahedra and tetrahedra, with displacement, traction, pressure, symmetry and mixed
+conditions that depend on the position.
 \end{itemize}
 
 \paragraph{Limitations.}
@@ -16,10 +18,10 @@ stress on a boundary.
 \item On coarse triangular meshes the gradient extrapolation amplifies the scatter of the cell gradients. With 16 faces on the hole edge, the root-mean-square
 error of the edge stress was 29\% of $\sigma_\infty$ with extrapolation and 20\% without. The meshes of this report are quadrilateral near the edges of interest.
 \item The segregated treatment of the components becomes inefficient for thin bodies in bending and for $\nu\to0.5$.
-\item All verification cases are in plane strain. The code is three-dimensional, but a genuinely three-dimensional case and a manufactured
-solution (MMS) study have not been carried out.
-\item Boundary data are constant per boundary surface; position-dependent loads and displacements cannot be prescribed.
+\item On irregular meshes the stress is only first-order accurate, in the interior and on the boundary (Section~\ref{sec:mms}); second-order stress requires a regular mesh.
+\item Next to the edges of a body, where two boundary surfaces meet, the stress on the boundary is first-order accurate also on regular meshes.
+\item The three-dimensional verification uses smooth exact solutions on a cube. A three-dimensional benchmark with a stress concentration has not been solved.
 \end{itemize}
 
-\paragraph{Future work.} Position-dependent boundary conditions and MMS; three-dimensional verification; a block-coupled solution for thin bodies and
+\paragraph{Future work.} A gradient reconstruction that is second-order accurate on irregular meshes; a three-dimensional benchmark with a stress concentration; a block-coupled solution for thin bodies and
 $\nu\to0.5$; and, towards FSI, the transient term and large deformations.

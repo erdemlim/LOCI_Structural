@@ -2,3 +2,5 @@
 */runs/
 *.med
 __pycache__/
+# 12 MB, written by 9_mms_3d/make_mesh.py; kept locally and in the backup
+9_mms_3d/meshes/H4.vog

@@ -1,0 +1,22 @@
+D1 cells=512 boundary faces=384
+D1: Overall Grid Quality Assesment: poor
+D2 cells=4096 boundary faces=1536
+D2: Overall Grid Quality Assesment: poor
+D3 cells=32768 boundary faces=6144
+D3: Overall Grid Quality Assesment: poor
+H1 cells=512 boundary faces=384
+H1: Overall Grid Quality Assesment: excellent
+H2 cells=4096 boundary faces=1536
+H2: Overall Grid Quality Assesment: excellent
+H3 cells=32768 boundary faces=6144
+H3: Overall Grid Quality Assesment: excellent
+H4 cells=262144 boundary faces=24576
+H4: Overall Grid Quality Assesment: excellent
+T1 cells=375 boundary faces=210
+T1: Overall Grid Quality Assesment: excellent
+T2 cells=3732 boundary faces=888
+T2: Overall Grid Quality Assesment: excellent
+T3 cells=26577 boundary faces=3546
+T3: Overall Grid Quality Assesment: excellent
+T4 cells=211090 boundary faces=14358
+T4: Overall Grid Quality Assesment: excellent

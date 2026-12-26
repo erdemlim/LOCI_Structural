@@ -224,6 +224,11 @@ $\w_f$ depends on the cell gradient, and the gradient depends on $\w_f$. The loo
 previous iteration: $\w_f=\w_C+\bm j^{(n)}$, after which a new $\bm j$ is computed from~\eqref{eq:jump}. Thus $\bm j$ is the second state variable
 of the outer iteration, alongside $\w$. Prescribed components use $w_{f,k}=w_{B,k}$ directly.
 
+One cell type needs a separate treatment. A tetrahedron in a corner of the body has three boundary faces and a single interior neighbour. If tractions are given on
+its faces, its gradient is determined by boundary values that themselves depend on it, and a rotation of the cell about the line to the neighbour is not opposed; the
+iteration then diverges. In cells with a single interior neighbour, the boundary values are therefore computed with the gradient of that neighbour. Linear fields are still reproduced exactly.
+The boundary data $\w_B$ and $\bm t_B$ may depend on the position and are evaluated at the face centres.
+
 \subsection{Consistency: exact reproduction of linear fields}\label{sec:patch}
 Let $\w=\bm a+\mathbf A\bm x$ with constant $\mathbf A$, $\bm f=\bm0$, and boundary conditions compatible with this field. Then
 (i)~\eqref{eq:lsq} gives $\G_C=\mathbf A$; (ii)~\eqref{eq:facegrad} gives $\G_f=\mathbf A$; (iii)~since $\G_t=\mathbf A(\I-\n\otimes\n)$, the closure

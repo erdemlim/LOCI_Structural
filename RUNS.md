@@ -141,6 +141,57 @@ Effect of single terms: distorted meshes, edge stress.
 | `ring_extrap1_L3` | 28 | 7.4e-09 | 1e-08 | yes |
 | `ring_extrap1_L4` | 29 | 7.5e-09 | 1e-08 | yes |
 
+## validation/9_mms_3d/runs
+
+3D manufactured solution and hydrostatic block (report).
+
+| Run | Last printed iteration | Largest residual | epsilon | Converged |
+|---|---|---|---|---|
+| `tank_D1` | 22 | 6.2e-09 | 1e-08 | yes |
+| `tank_D2` | 23 | 9.8e-09 | 1e-08 | yes |
+| `tank_D3` | 24 | 7.8e-09 | 1e-08 | yes |
+| `tank_H1` | 21 | 8.0e-09 | 1e-08 | yes |
+| `tank_H2` | 23 | 6.2e-09 | 1e-08 | yes |
+| `tank_H3` | 24 | 4.9e-09 | 1e-08 | yes |
+| `tank_H4` | 23 | 6.3e-09 | 1e-08 | yes |
+| `tank_T1` | 91 | 9.4e-09 | 1e-08 | yes |
+| `tank_T2` | 68 | 8.5e-09 | 1e-08 | yes |
+| `tank_T3` | 83 | 8.4e-09 | 1e-08 | yes |
+| `tank_T4` | 123 | 8.7e-09 | 1e-08 | yes |
+| `waves_disp_D1` | 12 | 5.2e-09 | 1e-08 | yes |
+| `waves_disp_D2` | 14 | 3.6e-09 | 1e-08 | yes |
+| `waves_disp_D3` | 15 | 3.9e-09 | 1e-08 | yes |
+| `waves_disp_H1` | 11 | 5.1e-09 | 1e-08 | yes |
+| `waves_disp_H2` | 13 | 6.3e-09 | 1e-08 | yes |
+| `waves_disp_H3` | 14 | 5.2e-09 | 1e-08 | yes |
+| `waves_disp_H4` | 15 | 3.8e-09 | 1e-08 | yes |
+| `waves_disp_T1` | 20 | 5.3e-09 | 1e-08 | yes |
+| `waves_disp_T2` | 20 | 9.7e-09 | 1e-08 | yes |
+| `waves_disp_T3` | 22 | 4.9e-09 | 1e-08 | yes |
+| `waves_disp_T4` | 24 | 5.1e-09 | 1e-08 | yes |
+| `waves_mixed_D1` | 21 | 8.0e-09 | 1e-08 | yes |
+| `waves_mixed_D2` | 22 | 9.1e-09 | 1e-08 | yes |
+| `waves_mixed_D3` | 24 | 6.7e-09 | 1e-08 | yes |
+| `waves_mixed_H1` | 20 | 1.0e-08 | 1e-08 | yes |
+| `waves_mixed_H2` | 21 | 9.2e-09 | 1e-08 | yes |
+| `waves_mixed_H3` | 23 | 7.6e-09 | 1e-08 | yes |
+| `waves_mixed_H4` | 23 | 6.4e-09 | 1e-08 | yes |
+| `waves_mixed_T1` | 85 | 8.5e-09 | 1e-08 | yes |
+| `waves_mixed_T2` | 63 | 8.8e-09 | 1e-08 | yes |
+| `waves_mixed_T3` | 70 | 9.5e-09 | 1e-08 | yes |
+| `waves_mixed_T4` | 92 | 8.5e-09 | 1e-08 | yes |
+
+## validation/9_mms_3d/runs/parallel
+
+The same with 4 processes.
+
+| Run | Last printed iteration | Largest residual | epsilon | Converged |
+|---|---|---|---|---|
+| `tank_D2_np4` | 23 | 9.7e-09 | 1e-08 | yes |
+| `tank_T2_np4` | 68 | 7.2e-09 | 1e-08 | yes |
+| `waves_mixed_D2_np4` | 23 | 4.7e-09 | 1e-08 | yes |
+| `waves_mixed_T2_np4` | 61 | 9.7e-09 | 1e-08 | yes |
+
 ## cases/tutorial/runs
 
 Tutorial cases, one run per linear solver.

@@ -2,6 +2,7 @@
 #include <math.h>
 #include <iostream>
 #include "sldBoundary.h"
+#include "sldField.h"
 
 $include "FVM.lh"
 $include "solid.lh"
@@ -16,6 +17,9 @@ $include "solid.lh"
 //        each of sldFixU/V/W given prescribes that displacement component (m);
 //        the others are free and carry the matching sldTWall component
 //        (default 0).  E.g. sldMixed(sldFixV=0) = roller sliding in x and z.
+//
+//  Every value is a number or a formula of x, y, z in quotes (include/sldField.h),
+//  e.g. sldTWall=[0,"1e6*(1-y)",0], sldPWall="9810*(2-y)".
 //
 //  These and sldFixedDisp reduce to per-face data (sldBCMask, sldBCDisp,
 //  sldBCTrac), with mask_k = 1 where component k of the displacement is
@@ -34,36 +38,27 @@ $rule pointwise(boundaryNormalDistanceMag<-area, distanceVec), constraint(sldClo
   $boundaryNormalDistanceMag = dot($distanceVec,$area.n) ;
 }
 
-// ----- per-face boundary data from the .vars options -----
-$rule pointwise(sldTWall<-BC_options), constraint(sldTWall_BCoption) {
-  $BC_options.getOptionUnits("sldTWall","Pa",$sldTWall) ;
-}
-$rule pointwise(sldPWall<-BC_options), constraint(sldPWall_BCoption) {
-  $BC_options.getOptionUnits("sldPWall","Pa",$sldPWall) ;
-}
-
-$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->sldTWall), constraint(sldTraction_BC) {
+// ----- per-face boundary data from the .vars options, evaluated at the face centre -----
+$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->BC_options,facecenter), constraint(sldTraction_BC), option(disable_threading) {
   $sldBCMask = vect3d(0.,0.,0.) ;
   $sldBCDisp = vect3d(0.,0.,0.) ;
-  $sldBCTrac = $ref->$sldTWall ;
+  $sldBCTrac = sldVectorOption($ref->$BC_options,"sldTWall","Pa",$facecenter) ;
 }
-$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->sldPWall,area), constraint(sldPressure_BC) {
+$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->BC_options,facecenter,area), constraint(sldPressure_BC), option(disable_threading) {
   $sldBCMask = vect3d(0.,0.,0.) ;
   $sldBCDisp = vect3d(0.,0.,0.) ;
-  $sldBCTrac = -1.*$ref->$sldPWall*$area.n ;
+  $sldBCTrac = -1.*sldScalarOption($ref->$BC_options,"sldPWall","Pa",$facecenter)*$area.n ;
 }
-$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->BC_options), constraint(sldMixed_BC) {
+$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->BC_options,facecenter), constraint(sldMixed_BC), option(disable_threading) {
   const char *names[3] = {"sldFixU","sldFixV","sldFixW"} ;
   vect3d mask(0.,0.,0.), disp(0.,0.,0.), trac(0.,0.,0.) ;
   for(int k=0;k<3;++k)
     if($ref->$BC_options.optionExists(names[k])) {
-      real v = 0. ;
-      $ref->$BC_options.getOptionUnits(names[k],"m",v) ;
       mask[k] = 1. ;
-      disp[k] = v ;
+      disp[k] = sldScalarOption($ref->$BC_options,names[k],"m",$facecenter) ;
     }
   if($ref->$BC_options.optionExists("sldTWall"))
-    $ref->$BC_options.getOptionUnits("sldTWall","Pa",trac) ;
+    trac = sldVectorOption($ref->$BC_options,"sldTWall","Pa",$facecenter) ;
   $sldBCMask = mask ;
   $sldBCDisp = disp ;
   $sldBCTrac = trac ;
@@ -79,9 +74,9 @@ $rule pointwise(sldDisplacement_f<-ci->sldDisplacement,sldDispJump,sldBCMask,sld
     $sldDisplacement_f[k] = ($sldBCMask[k] > 0.5) ? $sldBCDisp[k]
                                                   : $ci->$sldDisplacement[k] + $sldDispJump[k] ;
 }
-$rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,gradv3d(sldDisplacement)),
+$rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,sldGradC),
                 area,distanceVec,sldBCMask,sldBCDisp,sldBCTrac,sldMu,sldLambda), constraint(sldPrescribed_BC) {
-  const vect3d gc[3] = {$ci->$gradv3d(sldDisplacement).x,$ci->$gradv3d(sldDisplacement).y,$ci->$gradv3d(sldDisplacement).z} ;
+  const vect3d gc[3] = {$ci->$sldGradC.x,$ci->$sldGradC.y,$ci->$sldGradC.z} ;
   sldFaceClosure f ;
   f.setTangential(gc,$area.n) ;
   f.prescribed($sldBCMask,$sldBCDisp,$sldBCTrac,$ci->$sldDisplacement,$distanceVec,

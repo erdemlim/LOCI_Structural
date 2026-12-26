@@ -33,10 +33,11 @@ solver built on the Loci framework. The equations of static, small-strain, isotr
 from the momentum balance and discretised by a second-order cell-centred finite volume method on arbitrary polyhedral cells. A
 consistent face gradient for non-orthogonal faces, a boundary closure that generates all boundary conditions from a single traction law,
 and a gradient reconstruction that raises the boundary stress to second order are derived. The component equations are solved in a segregated outer
-iteration accelerated with Anderson's method. Verification covers four problems on 24 meshes. A uniform stress field is reproduced
+iteration accelerated with Anderson's method. Verification covers four plane-strain problems on 24 meshes and two three-dimensional problems, one of them a manufactured solution, on 11 meshes. A uniform stress field is reproduced
 exactly, up to the residual of the iterative solution, even on distorted meshes. The deflection of a cantilever, the stress concentration factor of a plate with a hole and
 the edge stress of a pressurised ring converge with approximately second order, and their Richardson values agree with independent
-finite element or analytical values to about 0.01\%. The remaining limitations are stated explicitly.
+finite element or analytical values to about 0.01\%. In three dimensions the displacement is second-order accurate on hexahedral, distorted and tetrahedral meshes, while the
+stress falls to first order on irregular meshes. The remaining limitations are stated explicitly.
 \end{abstract}
 \tableofcontents
 \input{sections/00_notation}
