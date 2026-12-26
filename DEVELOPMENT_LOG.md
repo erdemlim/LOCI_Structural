@@ -1,7 +1,8 @@
 # Development log
 
 What was done on the structural solver on 25-26 December 2026, which errors came up, what caused them and how they
-were solved.  Equations: `report/main.pdf`.  Files and settings: `MODULES.md`.  Runs: `RUNS.md`.
+were solved.  Equations: `report/main.pdf`.  The same work told step by step with its equations:
+`journal/journal.pdf`.  Files and settings: `MODULES.md`.  Runs: `RUNS.md`.
 Earlier trial runs are in `validation/8_development/` of the development folder `FVM_structural`.
 
 **Contents:** [1 Timeline](#1-timeline) · [2 Errors in the solver](#2-errors-in-the-solver) ·

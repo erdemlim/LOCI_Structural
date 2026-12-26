@@ -55,6 +55,7 @@ It cannot do: dynamics, large deformation, plasticity, several or anisotropic ma
 | `validation/` | cases of the report: mesh scripts (Salome), meshes, results; how to repeat them |
 | `benchmarks/` | older cases on Pointwise meshes |
 | `DEVELOPMENT_LOG.md` | what was done, which errors came up, and how they were solved |
+| `journal/journal.pdf` | the same work as a journal: each problem with its equations, reasoning and tests |
 | `RUNS.md` | list of all stored runs (the runs themselves are not in git) |
 
 ## Third-party parts
