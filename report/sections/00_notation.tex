@@ -1,0 +1,18 @@
+\section*{Nomenclature}\addcontentsline{toc}{section}{Nomenclature}
+\begin{longtable}{@{}l p{0.68\textwidth}@{}}
+$\w=(u,v,w)=(w_1,w_2,w_3)$ & displacement vector \\
+$\G=\nabla\w$ & displacement gradient, $G_{ij}=\partial w_i/\partial x_j$ (row $i$ is $\nabla w_i$) \\
+$\eps,\ \sig$ & strain tensor and Cauchy stress tensor \\
+$\tr=\sig\n$ & surface traction \\
+$\lambda,\mu;\ E,\nu$ & Lam\'e constants; Young's modulus and Poisson's ratio \\
+$\bm f$ & body force per unit volume \\
+$C,N$ & a cell and its neighbour across face $f$ \\
+$V_C,\ S_f,\ \n$ & cell volume, face area, unit normal pointing out of the cell; $\bm S_f=S_f\n$ \\
+$\dd$ & $\bm x_N-\bm x_C$ on interior faces, $\bm x_f-\bm x_C$ on boundary faces; $d_n=\dd\cdot\n$, $\dd_t=\dd-d_n\n$ \\
+$\G_t=\G(\I-\n\otimes\n)$ & part of the gradient tangential to the face, $\G_t\n=\bm 0$ \\
+$\q=\G\n=\partial\w/\partial n$ & normal derivative; $q_n=\q\cdot\n$ \\
+$\cc$ & part of the traction that depends on $\G_t$ only, Eq.~\eqref{eq:c} \\
+$a_C,\ a_f$ & diagonal and neighbour coefficients of the discrete equation \\
+$\alpha,\ m$ & relaxation factor, Anderson depth \\
+$h,\ p$ & mesh size, observed order of convergence (in \S\ref{sec:ring} and Appendix~\ref{app:lame}, $p$ is also the internal pressure) \\
+\end{longtable}\addtocounter{table}{-1}

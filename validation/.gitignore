@@ -1,0 +1,4 @@
+# generated run output; meshes, inputs, scripts and tables stay visible
+*/runs/
+*.med
+__pycache__/

@@ -1,0 +1,44 @@
+\section{Analytical solutions used for comparison}\label{app:analytic}
+\subsection{Pressurised ring (Lam\'e)}\label{app:lame}
+Under axial symmetry the only unknown is $u(r)$: $\varepsilon_{rr}=u'$, $\varepsilon_{\theta\theta}=u/r$, $\varepsilon_{zz}=0$. From~\eqref{eq:hooke},
+$\sigma_{rr}=(\lambda+2\mu)u'+\lambda u/r$ and $\sigma_{\theta\theta}=\lambda u'+(\lambda+2\mu)u/r$. Substitution into radial equilibrium,
+$\sigma_{rr}'+(\sigma_{rr}-\sigma_{\theta\theta})/r=0$, gives
+\begin{equation}(\lambda+2\mu)\left(u''+\frac{u'}{r}-\frac{u}{r^2}\right)=0\ \Leftrightarrow\ \frac{d}{dr}\!\left[\frac1r\frac{d(ru)}{dr}\right]=0
+\ \Rightarrow\ u=C_1r+\frac{C_2}{r}.\end{equation}
+Hence $\sigma_{rr}=2(\lambda+\mu)C_1-2\mu C_2/r^2$ and $\sigma_{\theta\theta}=2(\lambda+\mu)C_1+2\mu C_2/r^2$. With
+$K=pa^2/(b^2-a^2)$, the conditions $\sigma_{rr}(b)=0$ and $\sigma_{rr}(a)=-p$ give $2(\lambda+\mu)C_1=K$ and $2\mu C_2=Kb^2$. Since
+$2(\lambda+\mu)=E/[(1+\nu)(1-2\nu)]$,
+\begin{equation}\sigma_{rr}=K\left(1-\frac{b^2}{r^2}\right),\quad\sigma_{\theta\theta}=K\left(1+\frac{b^2}{r^2}\right),\quad
+u=\frac{K(1+\nu)}{E}\left[(1-2\nu)r+\frac{b^2}{r}\right].\end{equation}
+For $b=2a$, $K=p/3$ and $\sigma_{\theta\theta}(a)=\tfrac53p$.
+
+\subsection{Infinite plate with a circular hole (Kirsch)}\label{app:kirsch}
+For plane problems without body force, the definitions $\sigma_{rr}=\frac1r\varphi_{,r}+\frac1{r^2}\varphi_{,\theta\theta}$,
+$\sigma_{\theta\theta}=\varphi_{,rr}$ and $\sigma_{r\theta}=-(\varphi_{,\theta}/r)_{,r}$ satisfy equilibrium identically, and compatibility requires
+$\nabla^4\varphi=0$. The remote stress $\sigma_{xx}=\sigma_\infty$ corresponds to
+$\varphi_\infty=\tfrac12\sigma_\infty y^2=\tfrac14\sigma_\infty r^2(1-\cos2\theta)$. Adding the biharmonic functions with the same angular dependence
+whose stresses decay at infinity,
+\begin{equation}\varphi=A\ln r+\frac{\sigma_\infty}{4}r^2+\left(-\frac{\sigma_\infty}{4}r^2+\frac{D}{r^2}+F\right)\cos2\theta .\end{equation}
+Differentiation gives
+\begin{align}\sigma_{rr}&=\frac{A}{r^2}+\frac{\sigma_\infty}2-\left(-\frac{\sigma_\infty}2+\frac{6D}{r^4}+\frac{4F}{r^2}\right)\cos2\theta,\\
+\sigma_{r\theta}&=2\left(-\frac{\sigma_\infty}4-\frac{3D}{r^4}-\frac{F}{r^2}\right)\sin2\theta,\qquad
+\sigma_{\theta\theta}=-\frac{A}{r^2}+\frac{\sigma_\infty}2+\left(-\frac{\sigma_\infty}2+\frac{6D}{r^4}\right)\cos2\theta .\end{align}
+The hole edge is free, $\sigma_{rr}(a)=\sigma_{r\theta}(a)=0$. The constant term gives $A=-\tfrac12\sigma_\infty a^2$. The coefficients of $\cos2\theta$ and
+$\sin2\theta$ give $6D/a^4+4F/a^2=\sigma_\infty/2$ and $3D/a^4+F/a^2=-\sigma_\infty/4$. Subtracting twice the second from the first yields
+$F=\tfrac12\sigma_\infty a^2$, and then $D=-\tfrac14\sigma_\infty a^4$. With $\rho=a/r$,
+\begin{align}\sigma_{rr}&=\tfrac{\sigma_\infty}2(1-\rho^2)+\tfrac{\sigma_\infty}2(1-4\rho^2+3\rho^4)\cos2\theta,\\
+\sigma_{\theta\theta}&=\tfrac{\sigma_\infty}2(1+\rho^2)-\tfrac{\sigma_\infty}2(1+3\rho^4)\cos2\theta,\\
+\sigma_{r\theta}&=-\tfrac{\sigma_\infty}2(1+2\rho^2-3\rho^4)\sin2\theta .\end{align}
+At $r=a$, $\sigma_{\theta\theta}=\sigma_\infty(1-2\cos2\theta)$: $3\sigma_\infty$ at $\theta=90^\circ$ and $-\sigma_\infty$ at $\theta=0$. The stresses do not
+depend on $E$ or $\nu$.
+
+\subsection{Timoshenko beam}\label{app:beam}
+The tip force per unit width is $Q=PH$ and the bending moment $M(x)=Q(L-x)$. In plane strain, with $\sigma_{yy}=0$ and $\varepsilon_{zz}=0$, one has
+$\sigma_{zz}=\nu\sigma_{xx}$ and $\varepsilon_{xx}=(1-\nu^2)\sigma_{xx}/E$, i.e.\ the effective modulus is $E'=E/(1-\nu^2)$. The section rotation $\psi$ satisfies
+$E'I\psi'=M$, and shear gives $\kappa\mu H(v'-\psi)=Q$. With $\psi(0)=v(0)=0$,
+\begin{equation}\psi=\frac{Q}{E'I}\left(Lx-\frac{x^2}2\right),\quad v=\frac{Q}{E'I}\left(\frac{Lx^2}2-\frac{x^3}6\right)+\frac{Qx}{\kappa\mu H}
+\ \Rightarrow\ v(L)=\frac{QL^3}{3E'I}+\frac{QL}{\kappa\mu H}.\end{equation}
+The stresses are $\sigma_{xx}=-M(y-\tfrac H2)/I$ and, from $\partial_x\sigma_{xx}+\partial_y\sigma_{xy}=0$ with free top and bottom faces,
+$\sigma_{xy}=6P\frac yH\left(1-\frac yH\right)$, with peak value $1.5P$. The shear correction factor $\kappa$ follows from equating the strain energy of this parabolic
+distribution with that of the average shear:
+$\frac1\kappa=\frac{1}{HP^2}\int_0^H\sigma_{xy}^2dy=36\int_0^1s^2(1-s)^2ds=\frac{36}{30}=\frac65$.

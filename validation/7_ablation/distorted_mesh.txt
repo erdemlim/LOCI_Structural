@@ -1,0 +1,16 @@
+base_sym D1 80 48 cell max err% sxx,syy,sxy [1.28727 0.28037 1.69584] face [1.52039 0.99421 9.66648] u rel max 8.8e-04
+base_sym D2 320 96 cell max err% sxx,syy,sxy [1.48822 0.6185  1.56832] face [1.75145 1.54694 9.71123] u rel max 1.4e-03
+base_sym D3 1280 192 cell max err% sxx,syy,sxy [1.47187 0.84205 2.09135] face [1.60361 1.99745 9.28241] u rel max 1.4e-03
+base_mix D1 80 48 cell max err% sxx,syy,sxy [0.26228 0.21803 0.05045] face [0.20761 0.16986 0.17823] u rel max 7.8e-04
+base_mix D2 320 96 cell max err% sxx,syy,sxy [0.45706 0.31643 0.09708] face [0.32134 0.29535 0.26007] u rel max 1.2e-03
+base_mix D3 1280 192 cell max err% sxx,syy,sxy [0.47955 0.84808 0.10744] face [0.261   0.29693 0.23143] u rel max 1.2e-03
+gf_sym D1 80 48 cell max err% sxx,syy,sxy [1.27177 0.30799 1.71798] face [1.4789  0.90869 9.6774 ] u rel max 1.9e-04
+gf_sym D2 320 96 cell max err% sxx,syy,sxy [1.2373  0.44389 1.58042] face [1.49828 1.35923 9.86241] u rel max 2.2e-04
+gf_sym D3 1280 192 cell max err% sxx,syy,sxy [1.32501 0.53041 2.08294] face [1.45042 1.90573 9.41324] u rel max 1.9e-04
+gf_mix D1 80 48 cell max err% sxx,syy,sxy [0. 0. 0.] face [0. 0. 0.] u rel max 8.4e-10
+gf_mix D2 320 96 cell max err% sxx,syy,sxy [0. 0. 0.] face [0. 0. 0.] u rel max 1.7e-09
+gf_mix D3 1280 192 cell max err% sxx,syy,sxy [0. 0. 0.] face [0. 0. 0.] u rel max 1.2e-09
+ring L1 96 cell L2 ur,st,sr|interior st,sr|inner faces ur,st,sr 1.28e-02 2.04e-02 5.36e-02 1.06e-02 1.02e-02 1.13e-02 2.42e-01 5.73e-03 
+ring L2 384 cell L2 ur,st,sr|interior st,sr|inner faces ur,st,sr 3.64e-03 7.95e-03 1.99e-02 2.90e-03 2.73e-03 3.22e-03 1.21e-01 1.43e-03 p 1.82 1.36 1.43 1.87 1.89 1.81 1.00 2.00
+ring L3 1536 cell L2 ur,st,sr|interior st,sr|inner faces ur,st,sr 9.64e-04 2.97e-03 7.20e-03 7.57e-04 7.04e-04 8.55e-04 6.01e-02 3.57e-04 p 1.92 1.42 1.47 1.94 1.96 1.91 1.01 2.00
+ring L4 6144 cell L2 ur,st,sr|interior st,sr|inner faces ur,st,sr 2.48e-04 1.08e-03 2.57e-03 1.94e-04 1.79e-04 2.20e-04 2.99e-02 8.92e-05 p 1.96 1.46 1.49 1.97 1.98 1.96 1.01 2.00

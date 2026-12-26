@@ -1,0 +1,16 @@
+W10_L1       cells=   480  faces: BC_1 left=20  BC_2 bottom=20  BC_3 right=12  BC_4 top=12  BC_5 hole=24  BC_6 front+back=960
+W10_L2       cells=  1920  faces: BC_1 left=40  BC_2 bottom=40  BC_3 right=24  BC_4 top=24  BC_5 hole=48  BC_6 front+back=3840
+W10_L3       cells=  7680  faces: BC_1 left=80  BC_2 bottom=80  BC_3 right=48  BC_4 top=48  BC_5 hole=96  BC_6 front+back=15360
+W10_L4       cells= 30720  faces: BC_1 left=160  BC_2 bottom=160  BC_3 right=96  BC_4 top=96  BC_5 hole=192  BC_6 front+back=61440
+W40_L1       cells=   768  faces: BC_1 left=32  BC_2 bottom=32  BC_3 right=12  BC_4 top=12  BC_5 hole=24  BC_6 front+back=1536
+W40_L2       cells=  3072  faces: BC_1 left=64  BC_2 bottom=64  BC_3 right=24  BC_4 top=24  BC_5 hole=48  BC_6 front+back=6144
+W40_L3       cells= 12288  faces: BC_1 left=128  BC_2 bottom=128  BC_3 right=48  BC_4 top=48  BC_5 hole=96  BC_6 front+back=24576
+W40_L4       cells= 49152  faces: BC_1 left=256  BC_2 bottom=256  BC_3 right=96  BC_4 top=96  BC_5 hole=192  BC_6 front+back=98304
+W10_L1: Overall Grid Quality Assesment: excellent
+W10_L2: Overall Grid Quality Assesment: excellent
+W10_L3: Overall Grid Quality Assesment: excellent
+W10_L4: Overall Grid Quality Assesment: excellent
+W40_L1: Overall Grid Quality Assesment: excellent
+W40_L2: Overall Grid Quality Assesment: excellent
+W40_L3: Overall Grid Quality Assesment: excellent
+W40_L4: Overall Grid Quality Assesment: excellent

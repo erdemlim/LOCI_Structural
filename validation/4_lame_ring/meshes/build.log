@@ -1,0 +1,10 @@
+L1           cells=    96  faces: BC_1 inner=12  BC_2 outer=12  BC_3 bottom=8  BC_4 left=8  BC_5 front+back=192
+L2           cells=   384  faces: BC_1 inner=24  BC_2 outer=24  BC_3 bottom=16  BC_4 left=16  BC_5 front+back=768
+L3           cells=  1536  faces: BC_1 inner=48  BC_2 outer=48  BC_3 bottom=32  BC_4 left=32  BC_5 front+back=3072
+L4           cells=  6144  faces: BC_1 inner=96  BC_2 outer=96  BC_3 bottom=64  BC_4 left=64  BC_5 front+back=12288
+L5           cells= 24576  faces: BC_1 inner=192  BC_2 outer=192  BC_3 bottom=128  BC_4 left=128  BC_5 front+back=49152
+L1: Overall Grid Quality Assesment: excellent
+L2: Overall Grid Quality Assesment: excellent
+L3: Overall Grid Quality Assesment: excellent
+L4: Overall Grid Quality Assesment: excellent
+L5: Overall Grid Quality Assesment: excellent

@@ -1,0 +1,9 @@
+body force: max |sxx - b(L-x)|/bL, at cells and at the wall
+  L1: interior cells 2.6e-10  end cells 3.000e-02  wall 6.0e-10
+  L2: interior cells 6.3e-10  end cells 1.500e-02  wall 8.5e-10
+  L3: interior cells 3.3e-10  end cells 7.500e-03  wall 3.0e-10
+serial / 4 processes: max difference relative to the field maximum (u, stress)
+  1_uniaxial D2: 1.8e-09  1.2e-08
+  2_cantilever L3: 1.3e-07  1.5e-07
+  3_plate_hole W40_L2: 6.9e-09  1.8e-08
+  4_lame_ring L3: 2.8e-09  7.1e-09

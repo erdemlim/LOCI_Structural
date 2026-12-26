@@ -1,0 +1,109 @@
+\section{Results}\label{sec:results}
+\subsection{Verification procedure}
+Four problems were solved, each on at least three mesh levels, on 24 meshes in total (Fig.~\ref{fig:meshes}). The meshes were generated with Salome,
+doubling the number of cells per edge from one level to the next. All cases use $E=210$~GPa, $\nu=0.3$ and plane strain. The remaining
+force imbalance is negligible compared with the discretisation error in every solution, so that the differences reported below are due to the mesh.
+
+Errors are measured where the scheme computes its values, i.e.\ at cell centres and boundary-face centres. Values averaged to the nodes for
+visualisation add a first-order error of their own near edges and are not used for quantitative comparison. The field error is the
+volume-weighted $L_2$ norm $\|e\|=(\sum_Ce_C^2V_C/\sum_CV_C)^{1/2}$.
+
+\paragraph{Observed order and Richardson value.} If the error has the form $\phi_h=\phi_\infty+Ch^p$ and a reference $\phi_{\rm ref}$ is known,
+$p=\log_2\!\big(|\phi_{2h}-\phi_{\rm ref}|/|\phi_{h}-\phi_{\rm ref}|\big)$. Without a reference, three successive meshes give
+\begin{equation}p=\log_2\frac{\phi_{2h}-\phi_{4h}}{\phi_h-\phi_{2h}},\qquad \phi_\infty=\phi_h+\frac{\phi_h-\phi_{2h}}{2^p-1},\label{eq:rich}\end{equation}
+the second of which is reported as the mesh-independent value~\cite{roache1994}.
+
+\paragraph{Independent numerical reference.} In two situations the closed-form solution is only approximate: the clamped end and the plate of finite
+width. There the reference is taken from a plane-strain finite element program with nine-node (Q9) elements written separately for this work.
+The two programs share no code.
+\begin{figure}[htbp]\centering\includegraphics[width=.86\textwidth]{meshes}\caption{Examples from the mesh families. In the distorted meshes the interior
+nodes were displaced at random.}\label{fig:meshes}\end{figure}
+
+\subsection{Uniaxial tension and distorted meshes (patch test)}\label{sec:uniaxial}
+A $1\times0.2$ bar is pulled on its right face with $\sigma_0=1$~MPa; the left and bottom faces are symmetry planes and the top face is free. The exact solution
+is a uniform stress state, $\sigma_{xx}=\sigma_0$, $\sigma_{yy}=\sigma_{xy}=0$, $\sigma_{zz}=\nu\sigma_0$. With $\varepsilon_{zz}=0$,
+\begin{equation}u=\frac{(1-\nu^2)\sigma_0}{E}\,x,\qquad v=-\frac{\nu(1+\nu)\sigma_0}{E}\,y .\end{equation}
+Since the field is linear, it must be reproduced exactly on any mesh according to \S\ref{sec:patch}. Table~\ref{tab:uni} confirms this: on all
+regular (L) and distorted (D) meshes the largest error is of the order of $10^{-6}$\%, the level of the iterative solution.
+\begin{table}[H]\centering\small\caption{Uniaxial tension: largest absolute error, relative to $\sigma_0$ for $\sig$ and to the tip elongation for $\w$.}\label{tab:uni}
+\input{tables/uniaxial}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=.85\textwidth]{uniaxial_contour}\caption{Displacement on the distorted mesh D3. The isolines remain straight
+and are unaffected by the distortion of the mesh.}\label{fig:uni}\end{figure}
+
+\paragraph{Influence of the non-orthogonal terms.} Two terms account for the distortion: $\bm g_t\cdot\dd$ in the face gradient~\eqref{eq:facegrad} and
+$\G_t\dd$ in the symmetry condition~\eqref{eq:symwf}. Table~\ref{tab:abl} shows the error when either or both are omitted. It vanishes only if both
+are present, and otherwise does not decrease under refinement.
+\begin{table}[H]\centering\small\caption{Largest error of $\sigma_{xy}$ on the boundary faces [\% of $\sigma_0$], distorted meshes. In the last two rows the
+planes $x=0$ and $y=0$ were modelled with the mixed condition, which uses the same closure.}\label{tab:abl}
+\begin{tabular}{@{}llrrr@{}}\toprule $\bm g_t\cdot\dd$ in face gradient & $\G_t\dd$ on symmetry planes & D1 & D2 & D3 \\\midrule
+no & no & 9.67 & 9.71 & 9.28 \\ yes & no & 9.68 & 9.86 & 9.41 \\ no & yes & 0.18 & 0.26 & 0.23 \\
+yes & yes & $<10^{-5}$ & $<10^{-5}$ & $<10^{-5}$ \\\bottomrule\end{tabular}\end{table}
+
+\subsection{Cantilever beam}
+A beam with $L=1$~m and $H=0.2$~m is clamped at its left end and loaded at its right end by a uniform shear traction $P=1$~MPa. Timoshenko beam theory
+(Appendix~\ref{app:beam}) gives the tip deflection
+\begin{equation}v_T=\frac{PHL^3}{3E'I}+\frac{PL}{\kappa\mu},\qquad E'=\frac{E}{1-\nu^2},\quad I=\frac{H^3}{12},\quad\kappa=\tfrac56,\end{equation}
+i.e.\ $v_T=0.4482$~mm. The theory does not account for the lateral contraction being prevented at the clamp. The ratio is therefore
+expected to converge not to 1 but to the Q9 finite element value $0.99319$, which is used to evaluate the order.
+\begin{table}[H]\centering\small\caption{Cantilever beam. $\sigma_{xx}$: mean of the magnitudes on the top and bottom faces at $x=L/2$, relative to
+$\sigma_{\text{beam}}=6PL/(2H)=15$~MPa.}\label{tab:cant}
+\input{tables/cantilever}\end{table}
+The Richardson value $v_L/v_T=0.99327$ ($p=1.92$) differs from the finite element value by 0.008\%. On every mesh the total shear reaction at the clamp equals the
+applied load. At mid-span $\sigma_{xx}$ follows the linear and $\sigma_{xy}$ the parabolic distribution of beam theory (Fig.~\ref{fig:cant}). The fields are shown in
+Figs.~\ref{fig:cantc} and~\ref{fig:cantd}.
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{cantilever}\caption{Cantilever beam: (a) convergence of the tip deflection, (b,c) stresses in the section $x=L/2$.}\label{fig:cant}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.84\textwidth]{cantilever_contour}\caption{Cantilever beam, mesh L5 (20480 cells). The stress scales are clipped
+because of the local singularities at the clamped corners.}\label{fig:cantc}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.8\textwidth]{cantilever_deformed}\caption{Deformed beam (magnified 200 times), coloured by the displacement magnitude.}\label{fig:cantd}\end{figure}
+
+\subsection{Plate with a circular hole}\label{sec:hole}
+A plate with a hole of radius $a=1$ is pulled in the $x$ direction with $\sigma_\infty=1$~MPa; by symmetry, one quarter is solved. For an infinite plate, the Kirsch
+solution (Appendix~\ref{app:kirsch}) gives $\sigma_{\theta\theta}=\sigma_\infty(1-2\cos2\theta)$ on the hole edge and thus $K_t=3$ at
+$\theta=90^\circ$. The mesh has a finite width $W$ (of the quarter model). Two plates, $W=10a$ and $W=40a$, were solved, and each is compared with the finite element value for the
+same width ($3.0858$ and $3.0051$). The value at exactly $\theta=90^\circ$ is obtained from the two nearest faces with a quadratic polynomial that is even about the symmetry plane.
+\begin{table}[H]\centering\small\caption{Plate with a hole: stress concentration. The deviation and $p$ refer to the finite element solution for the same width.}\label{tab:hole}
+\input{tables/hole}\end{table}
+The Richardson values are $3.0861$ for $W=10a$ and $3.0053$ for $W=40a$; both differ from the finite element values by about 0.01\%. On the finest meshes (L4) the
+deviation is of the order of the last digits of the reference, so $p$ in those rows should not be read as an order of accuracy. The remaining difference of
+0.17\% between the result for $W=40a$ and Kirsch's value of 3 is due to the finite width.
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{hole}\caption{Plate with a hole: (a) convergence of $K_t$ (dashed: finite elements), (b) hoop stress on the
+hole edge, (c) shear stress on the arc $r=1.25a$ ($W=40a$).}\label{fig:hole}\end{figure}
+
+On the arc $r=1.25a$, the largest error of $\sigma_{xy}$ with respect to Kirsch, relative to the peak value, is 7.9\%, 4.1\%, 1.4\% and 0.13\% on L1--L4. On the coarse
+meshes this maximum occurs in the cells adjacent to the symmetry planes and reflects the boundary-cell error of \S\ref{sec:cellgrad}. For
+$5^\circ\le\theta\le85^\circ$ the same error is 2.6\%, 0.62\%, 0.12\% and 0.06\%. Figures~\ref{fig:holec}--\ref{fig:holed} show the fields around the hole.
+\begin{figure}[htbp]\centering\includegraphics[width=.92\textwidth]{hole_contour}\caption{Stress fields around the hole, $W=40a$, mesh L4 (49152 cells).}\label{fig:holec}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{hole_exact}\caption{Hoop stress: (a) finite volume solution, (b) Kirsch, (c) their difference, which includes the
+effect of the finite width.}\label{fig:holee}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.86\textwidth]{hole_disp}\caption{Displacement around the hole, $W=40a$, mesh L4.}\label{fig:holed}\end{figure}
+
+\subsection{Ring under internal pressure}\label{sec:ring}
+A ring with inner radius $a=1$ and outer radius $b=2$ is loaded by an internal pressure $p=1$~MPa. The exact solution is known (Appendix~\ref{app:lame}), so
+the order can be measured directly.
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{4.5pt}\caption{Ring under internal pressure: error with respect to the Lam\'e solution [\%]. ``int.'': region
+$1.13<r<1.87$; ``all'': all cells; $\sigma_{\theta\theta}(a)$: mean relative error on the inner-edge faces.}\label{tab:ring}\input{tables/ring}\end{table}
+Displacement, interior stress and edge stress converge with $p\approx2$. On the finest mesh $\sigma_{\theta\theta}(a)/p=1.6663$, against the exact value $5/3$. When all
+cells are included, the order of the stress drops to 1.5: the error is first order only in the row of cells adjacent to the boundary. This row
+occupies a volume fraction $\OO(h)$, so the $L_2$ norm behaves as $\left(h^2\cdot h\right)^{1/2}=h^{1.5}$, consistent with the measured 1.48.
+
+\paragraph{Effect of the gradient extrapolation.} When the cell gradient is copied to the edge, the error of $\sigma_{\theta\theta}(a)$ on L1--L4 is 24.4\%, 12.1\%, 6.0\% and 3.0\% of $p$
+(first order); with~\eqref{eq:extrap} it is 7.5\%, 2.1\%, 0.55\% and 0.14\% (second order), see Fig.~\ref{fig:ring}b. For the plate with a hole, the same change
+raises $K_t$ from 2.908 to 2.997 on the $W=40a$ mesh with 3072 cells.
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{ring}\caption{Ring under internal pressure: (a) error, (b) effect of the gradient extrapolation on the edge stress (dotted: $h$,
+dashed: $h^2$), (c) radial profiles.}\label{fig:ring}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.86\textwidth]{ring_contour}\caption{Ring under internal pressure, mesh L5 (24576 cells). The fields preserve the axial symmetry.}\label{fig:ringc}\end{figure}
+
+\subsection{Bar under body force}\label{sec:checks}
+A bar held at $x=0$ carries a uniform body force $f_x=b$, with $\nu=0$. From $d\sigma_{xx}/dx+b=0$ and the free end,
+$\sigma_{xx}=b(L-x)$. On three meshes, the errors of the stress in the interior cells and of the reaction stress at the wall are below $10^{-8}$. In the end cells the
+error is 3.00\%, 1.50\% and 0.75\% of $bL$. Since $w''=-b/E$ here, \eqref{eq:bcell} predicts an error of magnitude $0.30\,bh$ in the cell stress; for $h/L=0.1$, $0.05$ and $0.025$ these are exactly the
+measured values.
+
+\subsection{Summary}
+\begin{table}[H]\centering\small\caption{Mesh-independent results compared with the references.}\label{tab:summary}
+\begin{tabular}{@{}lrrrrl@{}}\toprule Quantity & Finest mesh & Richardson & Reference & Difference & Source \\\midrule
+Bar, $\sigma_{xx}/\sigma_0$ & 1.0000 & -- & 1 & $<10^{-5}$\% & exact \\
+Cantilever, $v_L/v_T$ & 0.9922 & 0.9933 & 0.9932 & 0.01\% & Q9 finite elements \\
+Plate $W=10a$, $K_t$ & 3.0854 & 3.0861 & 3.0858 & 0.01\% & Q9 finite elements \\
+Plate $W=40a$, $K_t$ & 3.0047 & 3.0053 & 3.0051 & 0.01\% & Q9 finite elements \\
+Ring, $\sigma_{\theta\theta}(a)/p$ & 1.6663 & 1.6667 & 1.6667 & $<0.01$\% & Lam\'e (exact) \\\bottomrule\end{tabular}\end{table}

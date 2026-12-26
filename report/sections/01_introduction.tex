@@ -1,0 +1,25 @@
+\section{Introduction}
+The finite element method is the standard tool of solid mechanics. The finite volume (FV) method instead enforces the conservation law
+directly on every cell and reuses the data structures, linear solvers and parallelisation established in computational fluid
+dynamics. Solving fluid and solid with the same family of discretisations is a natural basis for fluid--structure interaction (FSI). The
+cell-centred FV method was applied to stress analysis in general geometries by Demird\v{z}i\'c and
+Muzaferija~\cite{demirdzic1994}; the development of the field is reviewed by Cardiff and Demird\v{z}i\'c~\cite{cardiff2021}.
+
+\texttt{FVM\_structural} realises this approach in three dimensions, on unstructured meshes and in parallel, within the Loci
+framework~\cite{luke2005}. Its starting point is the segregated, deferred-correction scheme of~\cite{demirdzic1994}. The following
+elements are derived in this work and added to it:
+\begin{enumerate}[nosep]
+\item a face gradient that is exact for linear fields on non-orthogonal faces (\S\ref{sec:facegrad});
+\item a boundary closure that generates the fixed-displacement, traction, pressure, component-wise mixed and symmetry conditions from a
+single traction law (\S\ref{sec:bc});
+\item a gradient reconstruction that raises the stress on boundary faces from first to second order (\S\ref{sec:bndstress});
+\item solution of the linear systems in correction form, and Anderson acceleration of the outer loop on a state vector that includes
+the lagged boundary unknowns (\S\ref{sec:outer}).
+\end{enumerate}
+Counterparts of the individual elements may exist in the literature. No claim of novelty is made; the point is that they were derived from
+first principles and tested for this solver.
+
+The report has two aims: (i)~to derive every equation solved by the code, showing which assumption and which step it rests on; and
+(ii)~to demonstrate the accuracy of the solver through mesh-dependence studies and independent references. Section~\ref{sec:method} presents the
+method, Section~\ref{sec:results} the results and Section~\ref{sec:conclusion} the conclusions. The analytical solutions used for comparison
+are derived in Appendix~\ref{app:analytic}.

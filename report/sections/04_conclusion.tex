@@ -1,0 +1,25 @@
+\section{Conclusion}\label{sec:conclusion}
+The integral equilibrium equation of linear elasticity was discretised by a cell-centred finite volume method on arbitrary polyhedral cells,
+implemented in parallel on Loci, and verified. The main findings are:
+\begin{itemize}[nosep]
+\item Linear displacement fields are reproduced exactly, independently of the cell shape. This requires both a consistent face gradient and
+the term $\G_t\dd$ in the boundary value; neither is sufficient alone.
+\item Tip deflection, stress concentration and edge stress converge with approximately second order, and the mesh-independent values agree with
+independent finite element and analytical references to about 0.01\%.
+\item Second-order edge stress was obtained by extrapolating the tangential gradient from the cell centre to the face.
+\end{itemize}
+
+\paragraph{Limitations.}
+\begin{itemize}[nosep]
+\item The stress at the \emph{centres} of cells adjacent to a boundary is first-order accurate, Eq.~\eqref{eq:bcell}. Face values should be used for the
+stress on a boundary.
+\item On coarse triangular meshes the gradient extrapolation amplifies the scatter of the cell gradients. With 16 faces on the hole edge, the root-mean-square
+error of the edge stress was 29\% of $\sigma_\infty$ with extrapolation and 20\% without. The meshes of this report are quadrilateral near the edges of interest.
+\item The segregated treatment of the components becomes inefficient for thin bodies in bending and for $\nu\to0.5$.
+\item All verification cases are in plane strain. The code is three-dimensional, but a genuinely three-dimensional case and a manufactured
+solution (MMS) study have not been carried out.
+\item Boundary data are constant per boundary surface; position-dependent loads and displacements cannot be prescribed.
+\end{itemize}
+
+\paragraph{Future work.} Position-dependent boundary conditions and MMS; three-dimensional verification; a block-coupled solution for thin bodies and
+$\nu\to0.5$; and, towards FSI, the transient term and large deformations.

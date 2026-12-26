@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{graphicx,booktabs,array,longtable,caption,float}
+\usepackage{enumitem,xcolor,tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\numberwithin{equation}{section}
+\captionsetup{font=small,labelfont=bf}
+\allowdisplaybreaks\emergencystretch=3em
+% --- notation
+\newcommand{\w}{\bm{w}}\newcommand{\n}{\bm{n}}\newcommand{\dd}{\bm{d}}\newcommand{\q}{\bm{q}}
+\newcommand{\tr}{\bm{t}}\newcommand{\G}{\mathbf{G}}\newcommand{\I}{\mathbf{I}}
+\newcommand{\sig}{\bm{\sigma}}\newcommand{\eps}{\bm{\varepsilon}}\newcommand{\cc}{\bm{c}}
+\newcommand{\dive}{\nabla\!\cdot}\newcommand{\T}{^{\mathsf T}}\DeclareMathOperator{\iz}{tr}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\OO}{\mathcal{O}}
+\title{\textbf{A Cell-Centred Finite Volume Method for\\ Linear Elasticity on Unstructured Meshes}\\[4pt]
+\large Derivation and verification of the \texttt{FVM\_structural} solver}
+\author{}
+\date{26 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}\noindent
+This report documents the mathematical model, the discretisation and the verification of \texttt{FVM\_structural}, a finite volume
+solver built on the Loci framework. The equations of static, small-strain, isotropic linear elasticity are derived in integral form
+from the momentum balance and discretised by a second-order cell-centred finite volume method on arbitrary polyhedral cells. A
+consistent face gradient for non-orthogonal faces, a boundary closure that generates all boundary conditions from a single traction law,
+and a gradient reconstruction that raises the boundary stress to second order are derived. The component equations are solved in a segregated outer
+iteration accelerated with Anderson's method. Verification covers four problems on 24 meshes. A uniform stress field is reproduced
+exactly, up to the residual of the iterative solution, even on distorted meshes. The deflection of a cantilever, the stress concentration factor of a plate with a hole and
+the edge stress of a pressurised ring converge with approximately second order, and their Richardson values agree with independent
+finite element or analytical values to about 0.01\%. The remaining limitations are stated explicitly.
+\end{abstract}
+\tableofcontents
+\input{sections/00_notation}
+\input{sections/01_introduction}
+\input{sections/02_methodology}
+\input{sections/03_results}
+\input{sections/04_conclusion}
+\appendix
+\input{sections/A_analytic}
+\input{sections/refs}
+\end{document}
