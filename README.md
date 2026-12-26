@@ -54,6 +54,7 @@ It cannot do: dynamics, large deformation, plasticity, several or anisotropic ma
 | `test/` | the test above; run it after every change to the solver |
 | `validation/` | cases of the report: mesh scripts (Salome), meshes, results; how to repeat them |
 | `benchmarks/` | older cases on Pointwise meshes |
+| `DEVELOPMENT_LOG.md` | what was done, which errors came up, and how they were solved |
 | `RUNS.md` | list of all stored runs (the runs themselves are not in git) |
 
 ## Third-party parts
