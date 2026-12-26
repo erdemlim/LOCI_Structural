@@ -1,10 +1,12 @@
 \section{Results}\label{sec:results}
 \subsection{Verification procedure}
 Four plane-strain problems were solved, each on at least three mesh levels, on 24 meshes in total (Fig.~\ref{fig:meshes}), and two three-dimensional problems
-with exact solutions on a further 11 meshes (Sections~\ref{sec:mms} and~\ref{sec:tank}). Thermal stress is verified in \S\ref{sec:thres}, and \S\ref{sec:exp} compares the solver with a
+with exact solutions on a further 11 meshes (Sections~\ref{sec:mms} and~\ref{sec:tank}). Figure~\ref{fig:setups} shows the problems. Thermal stress is verified in \S\ref{sec:thres}, and \S\ref{sec:exp} compares the solver with a
 measurement. The meshes were generated with Salome,
 doubling the number of cells per edge from one level to the next. Unless stated otherwise, $E=210$~GPa and $\nu=0.3$. The remaining
 force imbalance is negligible compared with the discretisation error in every solution, so that the differences reported below are due to the mesh.
+
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{setups}\caption{Verification problems. Dash-dotted: symmetry planes. The two-dimensional problems (a)--(d) are one cell thick and in plane strain.}\label{fig:setups}\end{figure}
 
 Errors are measured where the scheme computes its values, i.e.\ at cell centres and boundary-face centres. Values averaged to the nodes for
 visualisation add a first-order error of their own near edges and are not used for quantitative comparison. The field error is the
@@ -21,6 +23,7 @@ The two programs share no code.
 \begin{figure}[htbp]\centering\includegraphics[width=.86\textwidth]{meshes}\caption{Examples from the mesh families. In the distorted meshes the interior
 nodes were displaced at random.}\label{fig:meshes}\end{figure}
 
+\FloatBarrier
 \subsection{Uniaxial tension and distorted meshes (patch test)}\label{sec:uniaxial}
 A $1\times0.2$ bar is pulled on its right face with $\sigma_0=1$~MPa; the left and bottom faces are symmetry planes and the top face is free. The exact solution
 is a uniform stress state, $\sigma_{xx}=\sigma_0$, $\sigma_{yy}=\sigma_{xy}=0$, $\sigma_{zz}=\nu\sigma_0$. With $\varepsilon_{zz}=0$,
@@ -35,12 +38,16 @@ and are unaffected by the distortion of the mesh.}\label{fig:uni}\end{figure}
 \paragraph{Influence of the non-orthogonal terms.} Two terms account for the distortion: $\bm g_t\cdot\dd$ in the face gradient~\eqref{eq:facegrad} and
 $\G_t\dd$ in the symmetry condition~\eqref{eq:symwf}. Table~\ref{tab:abl} shows the error when either or both are omitted. It vanishes only if both
 are present, and otherwise does not decrease under refinement.
+Figure~\ref{fig:abl} shows where the error arises: without $\G_t\dd$ it is concentrated in the cells along the symmetry planes, without $\bm g_t\cdot\dd$ it is smaller
+and spread over the interior.
+\begin{figure}[htbp]\centering\includegraphics[width=.9\textwidth]{uniaxial_ablation}\caption{Uniaxial tension, distorted mesh D3: $\sigma_{xy}$ in the cells, which is zero in the exact solution, with and without the two non-orthogonal terms.}\label{fig:abl}\end{figure}
 \begin{table}[H]\centering\small\caption{Largest error of $\sigma_{xy}$ on the boundary faces [\% of $\sigma_0$], distorted meshes. In the last two rows the
 planes $x=0$ and $y=0$ were modelled with the mixed condition, which uses the same closure.}\label{tab:abl}
 \begin{tabular}{@{}llrrr@{}}\toprule $\bm g_t\cdot\dd$ in face gradient & $\G_t\dd$ on symmetry planes & D1 & D2 & D3 \\\midrule
 no & no & 9.67 & 9.71 & 9.28 \\ yes & no & 9.68 & 9.86 & 9.41 \\ no & yes & 0.18 & 0.26 & 0.23 \\
 yes & yes & $<10^{-5}$ & $<10^{-5}$ & $<10^{-5}$ \\\bottomrule\end{tabular}\end{table}
 
+\FloatBarrier
 \subsection{Cantilever beam}
 A beam with $L=1$~m and $H=0.2$~m is clamped at its left end and loaded at its right end by a uniform shear traction $P=1$~MPa. Timoshenko beam theory
 (Appendix~\ref{app:beam}) gives the tip deflection
@@ -52,12 +59,15 @@ $\sigma_{\text{beam}}=6PL/(2H)=15$~MPa.}\label{tab:cant}
 \input{tables/cantilever}\end{table}
 The Richardson value $v_L/v_T=0.99327$ ($p=1.92$) differs from the finite element value by 0.008\%. On every mesh the total shear reaction at the clamp equals the
 applied load. At mid-span $\sigma_{xx}$ follows the linear and $\sigma_{xy}$ the parabolic distribution of beam theory (Fig.~\ref{fig:cant}). The fields are shown in
-Figs.~\ref{fig:cantc} and~\ref{fig:cantd}.
+Figs.~\ref{fig:cantc} and~\ref{fig:cantd}, and the bending stress on four mesh levels in Fig.~\ref{fig:cantl}. On L1 the largest cell values stay far below the edge stress, because the
+centre of the outermost cell lies $H/8$ from the edge.
+\begin{figure}[htbp]\centering\includegraphics[width=.85\textwidth]{cantilever_levels}\caption{Cantilever beam: $\sigma_{xx}$ on successive meshes. Each cell is coloured with its computed value, without interpolation.}\label{fig:cantl}\end{figure}
 \begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{cantilever}\caption{Cantilever beam: (a) convergence of the tip deflection, (b,c) stresses in the section $x=L/2$.}\label{fig:cant}\end{figure}
 \begin{figure}[htbp]\centering\includegraphics[width=.84\textwidth]{cantilever_contour}\caption{Cantilever beam, mesh L5 (20480 cells). The stress scales are clipped
 because of the local singularities at the clamped corners.}\label{fig:cantc}\end{figure}
 \begin{figure}[htbp]\centering\includegraphics[width=.8\textwidth]{cantilever_deformed}\caption{Deformed beam (magnified 200 times), coloured by the displacement magnitude.}\label{fig:cantd}\end{figure}
 
+\FloatBarrier
 \subsection{Plate with a circular hole}\label{sec:hole}
 A plate with a hole of radius $a=1$ is pulled in the $x$ direction with $\sigma_\infty=1$~MPa; by symmetry, one quarter is solved. For an infinite plate, the Kirsch
 solution (Appendix~\ref{app:kirsch}) gives $\sigma_{\theta\theta}=\sigma_\infty(1-2\cos2\theta)$ on the hole edge and thus $K_t=3$ at
@@ -70,6 +80,8 @@ deviation is of the order of the last digits of the reference, so $p$ in those r
 0.17\% between the result for $W=40a$ and Kirsch's value of 3 is due to the finite width.
 \begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{hole}\caption{Plate with a hole: (a) convergence of $K_t$ (dashed: finite elements), (b) hoop stress on the
 hole edge, (c) shear stress on the arc $r=1.25a$ ($W=40a$).}\label{fig:hole}\end{figure}
+Figure~\ref{fig:holel} shows how the zone of high stress at the hole edge is resolved with refinement.
+\begin{figure}[htbp]\centering\includegraphics[width=1\textwidth]{hole_levels}\caption{Plate with a hole, $W=40a$: $\sigma_{\theta\theta}$ on successive meshes, cell values. The number of faces refers to the quarter hole.}\label{fig:holel}\end{figure}
 
 On the arc $r=1.25a$, the largest error of $\sigma_{xy}$ with respect to Kirsch, relative to the peak value, is 7.9\%, 4.1\%, 1.4\% and 0.13\% on L1--L4. On the coarse
 meshes this maximum occurs in the cells adjacent to the symmetry planes and reflects the boundary-cell error of \S\ref{sec:cellgrad}. For
@@ -79,6 +91,7 @@ $5^\circ\le\theta\le85^\circ$ the same error is 2.6\%, 0.62\%, 0.12\% and 0.06\%
 effect of the finite width.}\label{fig:holee}\end{figure}
 \begin{figure}[htbp]\centering\includegraphics[width=.86\textwidth]{hole_disp}\caption{Displacement around the hole, $W=40a$, mesh L4.}\label{fig:holed}\end{figure}
 
+\FloatBarrier
 \subsection{Ring under internal pressure}\label{sec:ring}
 A ring with inner radius $a=1$ and outer radius $b=2$ is loaded by an internal pressure $p=1$~MPa. The exact solution is known (Appendix~\ref{app:lame}), so
 the order can be measured directly.
@@ -86,7 +99,9 @@ the order can be measured directly.
 $1.13<r<1.87$; ``all'': all cells; $\sigma_{\theta\theta}(a)$: mean relative error on the inner-edge faces.}\label{tab:ring}\input{tables/ring}\end{table}
 Displacement, interior stress and edge stress converge with $p\approx2$. On the finest mesh $\sigma_{\theta\theta}(a)/p=1.6663$, against the exact value $5/3$. When all
 cells are included, the order of the stress drops to 1.5: the error is first order only in the row of cells adjacent to the boundary. This row
-occupies a volume fraction $\OO(h)$, so the $L_2$ norm behaves as $\left(h^2\cdot h\right)^{1/2}=h^{1.5}$, consistent with the measured 1.48.
+occupies a volume fraction $\OO(h)$, so the $L_2$ norm behaves as $\left(h^2\cdot h\right)^{1/2}=h^{1.5}$, consistent with the measured 1.48. The error maps in Fig.~\ref{fig:ringe} show this row directly.
+\begin{figure}[htbp]\centering\includegraphics[width=1\textwidth]{ring_error}\caption{Ring under internal pressure: error of $\sigma_{\theta\theta}$ in the cells. The interior error falls by a factor of 4 per level, that in the cells at the two edges by a factor of 2.}\label{fig:ringe}\end{figure}
+
 
 \paragraph{Effect of the gradient extrapolation.} When the cell gradient is copied to the edge, the error of $\sigma_{\theta\theta}(a)$ on L1--L4 is 24.4\%, 12.1\%, 6.0\% and 3.0\% of $p$
 (first order); with~\eqref{eq:extrap} it is 7.5\%, 2.1\%, 0.55\% and 0.14\% (second order), see Fig.~\ref{fig:ring}b. For the plate with a hole, the same change
@@ -95,12 +110,15 @@ raises $K_t$ from 2.908 to 2.997 on the $W=40a$ mesh with 3072 cells.
 dashed: $h^2$), (c) radial profiles.}\label{fig:ring}\end{figure}
 \begin{figure}[htbp]\centering\includegraphics[width=.86\textwidth]{ring_contour}\caption{Ring under internal pressure, mesh L5 (24576 cells). The fields preserve the axial symmetry.}\label{fig:ringc}\end{figure}
 
+\FloatBarrier
 \subsection{Bar under body force}\label{sec:checks}
 A bar held at $x=0$ carries a uniform body force $f_x=b$, with $\nu=0$. From $d\sigma_{xx}/dx+b=0$ and the free end,
 $\sigma_{xx}=b(L-x)$. On three meshes, the errors of the stress in the interior cells and of the reaction stress at the wall are below $10^{-8}$. In the end cells the
 error is 3.00\%, 1.50\% and 0.75\% of $bL$. Since $w''=-b/E$ here, \eqref{eq:bcell} predicts an error of magnitude $0.30\,bh$ in the cell stress; for $h/L=0.1$, $0.05$ and $0.025$ these are exactly the
-measured values.
+measured values (Fig.~\ref{fig:body}).
+\begin{figure}[htbp]\centering\includegraphics[width=.85\textwidth]{bodyforce}\caption{Bar under body force: (a) axial stress, (b) error in the cells. Only the two end cells carry an error, and it is halved with the cell size.}\label{fig:body}\end{figure}
 
+\FloatBarrier
 \subsection{Three-dimensional manufactured solution}\label{sec:mms}
 The problems above are in plane strain and leave $w$, $\tau_{xz}$ and $\tau_{yz}$ untested. In the method of manufactured solutions a displacement
 field is chosen first and the loads that belong to it are derived. On the unit cube the field
@@ -127,10 +145,13 @@ f_x=A\left[(10\mu+4\lambda)\sin\alpha-2(\lambda+\mu)\cos\beta+2(\lambda+\mu)\sin
 and correspondingly for $y$ and $z$. The body force is evaluated at the cell centres. The boundary data are the exact displacement or the exact traction $\sig\n$ at the face centres:
 displacement on $x=0$; traction on $x=1$, $y=1$ and $z=1$; $u$ and the traction components $t_y,t_z$ on $y=0$; $v$, $w$ and the traction component $t_x$ on $z=0$.
 Three mesh families are used: regular hexahedra, hexahedra whose interior nodes were moved randomly by up to 20\% of the edge length in each direction, and unstructured
-tetrahedra. The errors are relative $L_2$ norms over all cells or over all boundary faces; $p$ is based on $h=N^{-1/3}$ with $N$ the number of cells.
+tetrahedra (Fig.~\ref{fig:mesh3}). The errors are relative $L_2$ norms over all cells or over all boundary faces; $p$ is based on $h=N^{-1/3}$ with $N$ the number of cells.
 \begin{table}[H]\centering\small\caption{Manufactured solution, displacement and traction conditions: relative $L_2$ errors in \%.}\label{tab:mms}\input{tables/mms}\end{table}
 \begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{mms3d}\caption{Manufactured solution: convergence of (a) displacement, (b) stress in the cells and (c) stress on the boundary.}\label{fig:mms}\end{figure}
 \begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{mms3d_contour}\caption{Manufactured solution on 32768 regular hexahedra: values computed on the boundary faces.}\label{fig:mmsc}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{meshes3d}\caption{Mesh families of the three-dimensional problems, level 2. The distorted mesh (b) is cut at $y=0.5$ to show its interior.}\label{fig:mesh3}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{mms3d_error}\caption{Manufactured solution, level 3: $\sigma_{xz}$ on the boundary faces (top) and its error relative to the largest value (bottom). The scales of the errors differ; for tetrahedra the scale is cut off at 10\%.}\label{fig:mmse}\end{figure}
 
 The displacement converges with second order on all three families. The order of the stress depends on the mesh:
 \begin{itemize}[nosep]
@@ -142,9 +163,13 @@ property of meshes that are regular near the boundary.
 \item On the boundary of regular hexahedra the order over all faces is 1.5. At a distance of more than 0.2 from the cube edges it is 1.9--2.0, in agreement with the plate and the ring.
 In the two rows of faces next to an edge, where two boundaries meet, it is 1.0--1.1.
 \end{itemize}
+Figure~\ref{fig:mmse} illustrates this. On the faces $x=1$ and $z=1$ the stress $\sigma_{xz}$ is a component of the prescribed traction and is reproduced exactly. On $y=0$, where it must be computed, the error is smooth and concentrated at the
+edges on regular hexahedra, but changes from face to face on the irregular meshes, as expected from~\eqref{eq:lsqerr}.
+
 With the displacement prescribed on the whole surface, the orders on the finest levels are the same: 1.98--2.03 for the displacement and 1.53, 1.34 and 1.01 for the stress
 on regular hexahedra, distorted hexahedra and tetrahedra.
 
+\FloatBarrier
 \subsection{Block under hydrostatic pressure}\label{sec:tank}
 The second three-dimensional problem has position-dependent pressure and symmetry planes. A unit cube of specific weight $\rho g$ is submerged in a fluid of the same specific weight, with the free
 surface at $y=H=2$~m. The state $\sig=-\rho g(H-y)\,\bm I$ satisfies equilibrium with $\bm f=(0,-\rho g,0)$. All shear strains vanish, and the normal strains are equal,
@@ -158,8 +183,11 @@ v=-k\left(Hy-\tfrac12y^2\right)-\tfrac12k\left(x^2+z^2\right).
 \end{equation}
 Symmetry is imposed on $x=0$ and $z=0$, the exact $v$ with zero tangential traction on $y=0$, and the pressure $p=\rho g(H-y)$ on the other three faces.
 \begin{table}[H]\centering\small\caption{Block under hydrostatic pressure: relative $L_2$ errors in \%.}\label{tab:tank}\input{tables/tank}\end{table}
-The displacement is again second order on all families, and the orders of the stress agree with those of the manufactured solution.
+The displacement is again second order on all families, and the orders of the stress agree with those of the manufactured solution. The fields are shown in Fig.~\ref{fig:tankc}.
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{tank_contour}\caption{Block under hydrostatic pressure, 32768 regular hexahedra: mean pressure, vertical displacement and magnitude of the displacement error.}\label{fig:tankc}\end{figure}
 
+
+\FloatBarrier
 \subsection{Thermal stress}\label{sec:thres}
 \subsubsection{Free expansion}\label{sec:expansion}
 A cube with three symmetry planes and three free faces is heated uniformly by 100~K, with $\alpha_T=1.2\cdot10^{-5}$~K$^{-1}$. It must expand by $\w=\alpha_T\Delta T\,\bm x$ without stress. On two levels each of regular
@@ -175,12 +203,17 @@ derived in Appendix~\ref{app:thring}; stresses are scaled with $\sigma_T=E\alpha
 
 The hot inner side is prevented from expanding by the cold outer side and is in compression, $\sigma_{\theta\theta}(a)=-1.224\,\sigma_T$; the outer edge is in tension, $0.776\,\sigma_T$. Displacement, interior stress
 and edge stress converge with second order, as for the pressurised ring.
+The fields are shown in Fig.~\ref{fig:thringf}.
+\begin{figure}[htbp]\centering\includegraphics[width=.8\textwidth]{thermal_ring_fields}\caption{Heated ring, mesh L5: prescribed temperature, radial displacement, radial stress and von Mises stress.}\label{fig:thringf}\end{figure}
 
 \subsubsection{Three-dimensional manufactured solution with temperature}
 The manufactured solution of \S\ref{sec:mms} is repeated with $\Delta T=2\cos(x+2y-z)$~K. The body force and the tractions are derived anew from~\eqref{eq:thermal}.
 \begin{table}[H]\centering\small\caption{Manufactured solution with temperature: relative $L_2$ errors in \%.}\label{tab:mmsth}\input{tables/mms_thermal}\end{table}
-The orders are those of the isothermal problem on all three mesh families, so the thermal terms do not reduce the accuracy of the scheme.
+The orders are those of the isothermal problem on all three mesh families, so the thermal terms do not reduce the accuracy of the scheme (Fig.~\ref{fig:th3}).
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{thermal3d}\caption{Manufactured solution with temperature, 32768 regular hexahedra: prescribed temperature, $\sigma_{xx}$ and its error on the boundary faces.}\label{fig:th3}\end{figure}
 
+
+\FloatBarrier
 \subsection{Comparison with an experiment}\label{sec:exp}
 \subsubsection{Measurement and model}
 Tr\"oger et al.~\cite{troeger2024} loaded a flat S235 steel specimen with a central hole in tension and measured the surface displacement by digital image correlation (DIC). The data are published and were used for material
@@ -198,6 +231,7 @@ Strains are obtained from the measured and the computed displacements in the sam
 \begin{table}[H]\centering\small\caption{Tensile specimen: mesh dependence. Displacements on the front face, position in mm; $K_t=\sigma_{xx,\max}/\sigma_0$ at the hole edge.}\label{tab:spec}\input{tables/specimen}\end{table}
 Between the two finest meshes the displacements change by less than 0.3\%, far less than the scatter of the measurement. The finest mesh is used below.
 \begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{experiment_stress}\caption{Computed axial stress in the specimen, mesh L4. The stress concentration is higher in the mid-plane than on the front face.}\label{fig:expstress}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.8\textwidth]{specimen3d}\caption{Tensile specimen, one eighth, seen from the front face: (a) mesh L2, (b,c) von Mises stress. The largest value, $3.76\,\sigma_0$, occurs at the hole edge.}\label{fig:spec3}\end{figure}
 
 \subsubsection{Results}
 \begin{figure}[p]\centering\includegraphics[width=.84\textwidth]{experiment_disp}\caption{Axial displacement $u$ and lateral displacement $v$ on the front face: measured, computed, and their difference.}\label{fig:expdisp}\end{figure}
@@ -219,12 +253,15 @@ measured displacement is about 0.3~$\mu$m, so most of the difference in $v$ is n
 This systematic part has a clear signature: the measured strain is 13\% higher on the left than on the right of the hole. Specimen and load are symmetric, so no symmetric model can reproduce it. Possible causes are bending by an eccentric clamping and the
 alignment of the cameras, both of which are mentioned in~\cite{anton2025}. The computed value lies between the two sides; the mean of the two is 3.6\% below it.
 
-Beside the hole the measured strain rises towards the edge as computed (Fig.~\ref{fig:expprof}b,c), but the individual strains scatter (median deviation $105\cdot10^{-6}$, about 20\% of the far-field strain) and allow no sharper statement. In particular, the stress concentration factors of Table~\ref{tab:spec} are \emph{not}
+\begin{figure}[htbp]\centering\includegraphics[width=.9\textwidth]{experiment_strain}\caption{Axial and lateral strain on the front face, measured and computed, obtained from the displacements in the same way.}\label{fig:expstrain}\end{figure}
+
+Beside the hole the measured strain rises towards the edge as computed (Figs.~\ref{fig:expprof}b,c and~\ref{fig:expstrain}), but the individual strains scatter (median deviation $105\cdot10^{-6}$, about 20\% of the far-field strain) and allow no sharper statement. In particular, the stress concentration factors of Table~\ref{tab:spec} are \emph{not}
 confirmed by the measurement, which does not resolve the hole edge.
 
 The result does not depend on the choices made above: excluding 0.3 or 1.2~mm instead of 0.6~mm, or shifting the assumed hole centre by 0.2~mm, changes the difference in $u$ by at most 0.02~$\mu$m. The uncertainty of the elastic
 modulus matters more: a change of $E$ from 205 to 218~GPa changes the difference in $u$ from 1.22 to 0.70~$\mu$m.
 
+\FloatBarrier
 \subsection{Summary}
 \begin{table}[H]\centering\small\caption{Mesh-independent results compared with the references.}\label{tab:summary}
 \begin{tabular}{@{}lrrrrl@{}}\toprule Quantity & Finest mesh & Richardson & Reference & Difference & Source \\\midrule
@@ -234,4 +271,5 @@ Plate $W=10a$, $K_t$ & 3.0854 & 3.0861 & 3.0858 & 0.01\% & Q9 finite elements \\
 Plate $W=40a$, $K_t$ & 3.0047 & 3.0053 & 3.0051 & 0.01\% & Q9 finite elements \\
 Ring, $\sigma_{\theta\theta}(a)/p$ & 1.6663 & 1.6667 & 1.6667 & $<0.01$\% & Lam\'e (exact) \\
 Specimen, mean $\varepsilon_{xx}$ [$10^{-6}$] & 505 & -- & 486 & 3.6\% & experiment~\cite{troeger2024} \\\bottomrule\end{tabular}\end{table}
-The three-dimensional problems have no single characteristic value; their errors are given in Tables~\ref{tab:mms} and~\ref{tab:tank}.
+\begin{figure}[htbp]\centering\includegraphics[width=.95\textwidth]{overview}\caption{Convergence of all problems with a reference solution: (a) displacement, (b) stress on the boundary. $h$ is the reciprocal of the number of cells per edge (ring: radial; beam: through the depth; plate: faces on the quarter hole).}\label{fig:over}\end{figure}
+Figure~\ref{fig:over} collects the convergence of all problems with a reference solution. The three-dimensional problems have no single characteristic value; their errors are given in Tables~\ref{tab:mms} and~\ref{tab:tank}.

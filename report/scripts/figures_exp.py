@@ -46,4 +46,4 @@ def thermal():
     for k, l, c in (("ur", "$u_r$", 0), ("e_sa", "$\\sigma_{\\theta\\theta}(a)$", 2), ("sth_int", "$\\sigma_{\\theta\\theta}$, interior", 1)): ax[2].loglog(n, [float(q[k]) for q in D], "o-", ms=4, color=C[c], mec="white", mew=.5, label=l)
     ax[2].loglog(n, [.12*(8/q)**2 for q in n], "--", color=MUT, lw=1); ax[2].annotate("$h^2$", (n[1], .012), color=MUT, fontsize=8); ax[2].set_xticks(n); ax[2].set_xticklabels(n); ax[2].minorticks_off(); ax[2].set_xlabel("radial cells"); ax[2].set_title("(c) error [%]"); ax[2].legend(fontsize=7)
     f.savefig(R + "/figures/thermal_ring.png", bbox_inches="tight", dpi=250); plt.close(f)
-disp(); prof(); stress(sys.argv[1] if len(sys.argv) > 1 else "L4"); thermal()
+if __name__ == "__main__": disp(); prof(); stress(sys.argv[1] if len(sys.argv) > 1 else "L4"); thermal()
