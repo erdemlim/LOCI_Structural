@@ -1,0 +1,368 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[english]{babel}
+\usepackage{lmodern,microtype}\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx,booktabs,array,caption,float,enumitem,xcolor,fancyvrb,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{../report/figures/}}
+\numberwithin{equation}{section}\captionsetup{font=small,labelfont=bf}\allowdisplaybreaks\emergencystretch=3em
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\newcommand{\w}{\bm{w}}\newcommand{\n}{\bm{n}}\newcommand{\dd}{\bm{d}}\newcommand{\q}{\bm{q}}\newcommand{\tr}{\bm{t}}
+\newcommand{\G}{\mathbf{G}}\newcommand{\I}{\mathbf{I}}\newcommand{\sig}{\bm{\sigma}}\newcommand{\eps}{\bm{\varepsilon}}\newcommand{\cc}{\bm{c}}
+\newcommand{\T}{^{\mathsf T}}\newcommand{\OO}{\mathcal{O}}\DeclareMathOperator{\iz}{tr}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\step}[1]{\par\smallskip\textbf{#1}\ }
+\newcommand{\lesson}[1]{\par\smallskip\noindent\colorbox{blue!6}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Lesson.} #1}}\par\smallskip}
+\DefineVerbatimEnvironment{src}{Verbatim}{fontsize=\footnotesize,frame=leftline,framesep=6pt,rulecolor=\color{black!35}}
+\title{\textbf{Journal of the structural solver}\\[4pt]\large What went wrong, how it was found, and how it was solved}
+\author{}\date{25--26 December 2026}
+\begin{document}\maketitle
+\begin{abstract}\noindent This is the working journal of \texttt{FVM\_structural}. It follows the work in the order in which it happened, wrong turns included.
+Each entry gives the symptom, the reasoning, the equations behind the cause, the change in the code, and the test that closed the matter.
+The complete theory is in \code{report/main.pdf}; a short overview of the errors is in \code{DEVELOPMENT_LOG.md}.\end{abstract}
+\tableofcontents
+
+\section{Starting point and notation}
+The solver of June 2026 followed Demird\v{z}i\'c and Muzaferija (1994): cell-centred finite volumes, three displacement components solved one after the other,
+and everything that couples them kept on the right-hand side. For each cell
+\begin{equation}\sum_f\tr_f S_f+\bm f\,V=\bm0,\qquad \tr=\sig\n=\mu\,\G\n+\mu\,\G\T\n+\lambda\iz(\G)\,\n,\qquad G_{ij}=\pd{w_i}{x_j}.\label{eq:t}\end{equation}
+$\w=(u,v,w)$ is the displacement, $\n$ the outward unit normal and $S_f$ the area of face $f$; $\lambda,\mu$ are the Lam\'e constants.
+The vector $\dd$ goes from the cell centre to the neighbour, or on a boundary to the face centre; $d_n=\dd\cdot\n$.
+
+The first part of~\eqref{eq:t} is partly implicit, so each component gets a diffusion-like matrix. The rest comes from \emph{gradients of the last iteration}.
+This is worth keeping in mind: \textbf{a wrong gradient is a wrong force}. Nearly every error below is a wrong gradient somewhere.
+
+The notes of June said that uniaxial tension, bending and the plate with a hole were validated.
+
+%==========================================================================
+\section{25 December, evening: the review}
+\subsection{Uniaxial tension that is not uniform}
+\step{Symptom.} The scripts that should confirm the old results did not even run: they looked for \code{uDisp}, while the output is now called \code{sldUDisp}. So the output was read directly.
+A bar under uniform tension $\sigma$ has a uniform exact stress, yet $\sigma_{xx}$ was off by $-24\,\%$ to $+4\,\%$ and $\sigma_{yy}$, which must vanish, by up to $11\,\%$ of $\sigma$.
+The errors sat at the loaded and free surfaces. The total force was right.
+
+\step{Reasoning.} A correct total force with a wrong local stress means that the force balance is fed correctly but the gradient is not.
+The only link between a boundary and the gradient of its cell is the face value $\w_f$. In \code{traction.loci} it was
+\begin{src}
+$sldDisplacement_f = $ci->$sldDisplacement ;      // w_f = w_C
+\end{src}
+\step{Why this is wrong.} Loci computes the cell gradient by least squares with the face areas as weights,
+\begin{equation}\Big(\sum_kS_k^2\,\dd_k\otimes\dd_k\Big)\bm g=\sum_kS_k^2\,\dd_k\,(\phi_k-\phi_C).\label{eq:lsq}\end{equation}
+Take one dimension, an exact linear displacement $\phi=sx$, a neighbour at $-h$ and the boundary at $+h/2$. With $\phi_f=\phi_C$ the boundary contributes nothing on the right but still counts on the left:
+\begin{equation}g=\frac{(-h)(-hs)+\frac h2\cdot0}{h^2+\frac{h^2}4}=\frac{s}{1.25}=0.8\,s .\label{eq:loss}\end{equation}
+One fifth of the normal derivative is lost, \emph{for any} $h$. This is the size of the error observed. Refinement makes the affected layer thinner but does not reduce the error in it.
+The spoiled gradient then enters the transpose and dilatation terms on the inner faces of that cell, as forces that do not exist.
+
+\step{How bad is it?} For the cantilever these false forces act along the whole length, because top and bottom are traction boundaries. The tip deflection was $0.332$ of the Timoshenko value.
+To exclude an iteration error the run was continued to a residual of $10^{-9}$: still $0.332$. The stored output of June also contained $0.332$. Bending had never been validated.
+
+\subsection{The boundary displacement from the traction}\label{sec:closure}
+\step{Idea.} On a traction boundary $\w_f$ is unknown, but $\tr$ is known, and~\eqref{eq:t} connects the two. Split the face gradient into a tangential and a normal part,
+\begin{equation}\G=\G_t+\q\otimes\n,\qquad \G_t=\G_C-(\G_C\n)\otimes\n,\qquad \q=\pd{\w}{n}.\label{eq:split}\end{equation}
+\step{Derivation.} The three terms of~\eqref{eq:t} become
+\begin{align}
+\G\n&=\underbrace{\G_t\n}_{=\,\bm0}+\q\,(\n\cdot\n)=\q,\\
+\G\T\n&=\G_t\T\n+\n\,(\q\cdot\n),\\
+\iz\G&=\iz\G_t+\q\cdot\n .
+\end{align}
+Collecting them, with $q_n=\q\cdot\n$,
+\begin{equation}\tr=\mu\,\q+(\mu+\lambda)\,q_n\,\n+\cc,\qquad \cc=\mu\,\G_t\T\n+\lambda\iz(\G_t)\,\n .\label{eq:clos}\end{equation}
+The scalar product with $\n$ gives $q_n$, and inserting it back gives $\q$:
+\begin{equation}\boxed{\ q_n=\frac{(\tr-\cc)\cdot\n}{2\mu+\lambda},\qquad \q=\frac{\tr-\cc-(\mu+\lambda)\,q_n\,\n}{\mu}\ }\label{eq:q}\end{equation}
+The displacement of the face centre follows from a Taylor step along $\dd$:
+\begin{equation}\boxed{\ \w_f=\w_C+\G\dd=\w_C+\G_t\dd+d_n\,\q\ }\label{eq:wf}\end{equation}
+
+\step{A circle.} $\w_f$ needs $\G_C$, and $\G_C$ needs $\w_f$. In Loci such a cycle inside one iteration cannot be scheduled. The jump $\bm j=\w_f-\w_C$ is therefore taken from the previous iteration:
+\begin{equation}\w_f^{(n)}=\w_C^{(n)}+\bm j^{(n)},\qquad \bm j^{(n+1)}=\G_t^{(n)}\dd+d_n\,\q^{(n)} .\end{equation}
+At convergence $\bm j^{(n+1)}=\bm j^{(n)}$ and~\eqref{eq:wf} holds exactly. The first version stored the whole old gradient in every cell; storing only the jump on the boundary faces does the same with less memory.
+
+\step{Check.} Back to the example~\eqref{eq:loss}: now $\phi_f-\phi_C=\frac h2s$, the numerator gains $\frac{h^2}4s$, and $g=s$.
+In the solver the stress error of the bar fell below $0.005\,\%$, and the cantilever rose from $0.332$ to $0.946$ on the old coarse mesh. The remaining $5\,\%$ later turned out to be mesh error (section~\ref{sec:edge}: $0.9933$ when extrapolated, against $0.9932$ from finite elements).
+
+\lesson{A residual of $10^{-9}$ says that the discrete equations are solved, not that they are the right ones. And ``validated'' in old notes is a claim to be tested, not a fact.}
+
+\subsection{Three smaller finds of the same evening}
+\step{Von Mises.} The code had
+$\sigma_{vm}^2=\tfrac12\big[(\sigma_x-\sigma_y)^2+(\sigma_y-\sigma_z)^2+(\sigma_z-\sigma_x)^2\big]+3\tau_{xy}^2$. In three dimensions the last term must be $3(\tau_{xy}^2+\tau_{xz}^2+\tau_{yz}^2)$.
+All cases were plane strain, where $\tau_{xz}=\tau_{yz}=0$, so nobody could notice. For the test, the uniaxial bar was rotated obliquely in space. Von Mises stress does not depend on the axes, all six components are then non-zero, and the answer must still be $\sigma$; it was, within $0.006\,\%$.
+
+\step{Body force.} \code{sldBodyForce: [0,-1e5,0]} stopped with a syntax error: Loci could not read that vector parameter from the \code{.vars} file. It is now read as three numbers, \code{sldBodyForceX}, \code{Y} and \code{Z}.
+Test: a bar under its own axial load $b$ with $\nu=0$ has $\sigma_{xx}=b(L-x)$, and the solver reproduced it.
+
+\step{A file cut in half.} \code{bar_bending.vars} ended in the middle, also in git. The bending case could not have been started from the repository.
+
+%==========================================================================
+\section{25 December, night: 14\,800 iterations}
+\subsection{Correct, but slow}
+\step{Symptom.} With the correct boundary the cantilever needed about 14\,800 iterations instead of 6\,600. The plate with a hole needed about 4\,000, and a thin plate in bending was not converged after 30\,000.
+
+\step{Why bending is hard for a segregated method.} The implicit matrix is close to a Laplacian: it resists every gradient of $u$, $v$ and $w$ separately. The true stiffness resists only \emph{strain}. In a slender beam the
+sections mainly rotate. A rotation $\omega$ gives $\partial v/\partial x=\omega$ and $\partial u/\partial y=-\omega$, two large gradients, but no strain. With the height $H$ and the length $L$,
+\begin{equation}\frac{\text{true energy}}{\text{energy seen by the matrix}}\sim\frac{\varepsilon^2}{\omega^2}\sim\left(\frac{H}{L}\right)^2\ll1 .\end{equation}
+This ratio is roughly the fraction of the error that one iteration removes from the bending mode. This is an estimate, not a proof, but it explains why the bar in tension is fast, the beam slow, and the thin plate hopeless.
+
+\subsection{Where does the time go?}
+Two questions had to be separated: too many iterations, or too expensive ones? The linear systems were solved to a relative tolerance of $10^{-10}$, although their right-hand side changes in the next iteration anyway. A loose tolerance should be enough.
+It was not. In an earlier test with a tolerance of $10^{-3}$, the bar with $\nu=0$ had stopped at a residual of $0.0572$ and stayed there for the remaining thousands of iterations.
+
+\step{Reason.} The system was solved for the displacement itself. With the relaxation factor $\alpha$, the diagonal $\mathbf D$ and $\mathbf A=\mathbf D+\mathbf O$,
+\begin{equation}\Big(\tfrac1\alpha\mathbf D+\mathbf O\Big)\w^*=\bm b(\w^{(n)})+\tfrac{1-\alpha}{\alpha}\mathbf D\,\w^{(n)}.\label{eq:full}\end{equation}
+A relative tolerance $\epsilon$ leaves an error of size $\epsilon\,\|\text{right-hand side}\|$. The right-hand side does not vanish at convergence, so this error does not either: the outer iteration has a floor.
+
+\step{Correction form.} Set $\w^*=\w^{(n)}+\delta\w$ and subtract $\big(\frac1\alpha\mathbf D+\mathbf O\big)\w^{(n)}$ from both sides:
+\begin{equation}\boxed{\ \Big(\tfrac1\alpha\mathbf D+\mathbf O\Big)\delta\w=\bm b(\w^{(n)})-\mathbf A\w^{(n)}=\bm R^{(n)}\ }\label{eq:corr}\end{equation}
+Exactly the same iteration, but the right-hand side is now the force imbalance itself. It goes to zero, and the error of the linear solver goes with it. The numbers confirm this: 14\,807 iterations with a tolerance of $10^{-10}$, 14\,818 with $10^{-2}$, in half the time.
+That made an iteration cheap. There were still 14\,800 of them.
+
+\subsection{Anderson acceleration}
+\step{Idea.} One iteration is a map $\bm X\mapsto\mathcal G(\bm X)$. The problem is linear, so $\mathcal G(\bm X)=\mathbf Q\bm X+\bm b$. Slow convergence means that a few error modes have eigenvalues of $\mathbf Q$ close to one.
+The iterates of the past contain enough information to remove these modes. Define $\bm F_n=\mathcal G(\bm X_n)-\bm X_n$ and the differences $\Delta\bm F_j$, $\Delta\bm{\mathcal G}_j$ of successive iterations.
+
+\step{Derivation.} Look for a better point among combinations of old iterates, $\hat{\bm X}=\bm X_n-\sum_j\gamma_j\Delta\bm X_j$. Since $\mathcal G$ is affine,
+\begin{align}\mathcal G(\hat{\bm X})&=\mathbf Q\bm X_n+\bm b-\sum_j\gamma_j\,\mathbf Q\,\Delta\bm X_j=\mathcal G(\bm X_n)-\sum_j\gamma_j\,\Delta\bm{\mathcal G}_j,\\
+\bm F(\hat{\bm X})&=\bm F_n-\sum_j\gamma_j\,\Delta\bm F_j .\end{align}
+The residual of $\hat{\bm X}$ is known without computing anything new. Minimise it, $\partial/\partial\gamma_i\,\|\bm F(\hat{\bm X})\|^2=0$:
+\begin{equation}\boxed{\ \sum_j(\Delta\bm F_i\cdot\Delta\bm F_j)\,\gamma_j=\Delta\bm F_i\cdot\bm F_n,\qquad \bm X_{n+1}=\mathcal G(\bm X_n)-\sum_j\gamma_j\,\Delta\bm{\mathcal G}_j\ }\end{equation}
+A small symmetric system, at most $20\times20$, solved by Cholesky factorisation. In parallel only its scalar products must be summed.
+
+\step{The trap.} What is $\bm X$? Not the displacement alone. The lagged boundary jump $\bm j$ from section~\ref{sec:closure} is also carried from one iteration to the next, so the map is only affine in $\bm X=(\w,\bm j)$.
+Both must be combined with the \emph{same} $\gamma_j$; otherwise the boundary belongs to another displacement field than the cells. For this reason the rules in \code{update.loci} appear twice, on cells and on boundary faces, with one common sum.
+
+\step{Nearly equal columns.} Close to convergence the stored differences become almost parallel and the small system almost singular. The factorisation takes the newest difference first and stops when a scaled pivot falls below $10^{-12}$.
+
+\begin{figure}[H]\centering\includegraphics[width=.72\linewidth]{anderson.pdf}
+\caption{Cantilever, coarsest mesh of the later study: residual with the last $m$ iterations used for acceleration. 962 iterations without, 24 with $m=20$.}\end{figure}
+
+\begin{table}[H]\centering\small\caption{Iterations to a residual of $10^{-6}$ (25 December).}
+\begin{tabular}{@{}lrr@{}}\toprule & before & after\\\midrule
+Cantilever & 14\,800 & 23\\ Plate with a hole & 4\,030 & 24\\ Bar, $\nu=0.49$ & diverged & 87\\ Bar, $\nu=0.499$ & not tried & 530\\ Thin plate in bending & $>30\,000$ & 7\,400\\\bottomrule\end{tabular}\end{table}
+
+\step{Relaxation changes its meaning.} Under-relaxation had been a safety measure with the default $0.7$. With acceleration it only slows things down: $0.7$ needs 210 iterations, $0.9$ 127, $0.99$ 35 and $1.0$ 23.
+But for $\nu=0.499$ the value $1.0$ did not converge in 16\,000 iterations. As $\nu\to\frac12$, $\lambda=E\nu/[(1+\nu)(1-2\nu)]\to\infty$, and the dilatation term, which is explicit, dominates everything. The default became $0.99$.
+
+\step{Is it still the same solution?} An accelerator must not change the answer. Compared with the old algorithm converged to $10^{-9}$, all fields agree to $10^{-5}$ or better.
+
+\step{The price.} Four sets of 20 vectors per cell are stored: $4\cdot20\cdot24=1920$ bytes, about 2 GB for a million cells.
+
+%==========================================================================
+\section{25 December, late: new boundary conditions and a wrong guess}
+\subsection{Pressure and component-wise conditions}
+Pressure is a traction $\tr=-p\,\n$. More interesting is a face where some components of $\w$ are given and the others carry a traction, such as a roller. Let $\mathcal D$ be the set of given components. There, by~\eqref{eq:wf},
+\begin{equation}q_k=\frac{w_{B,k}-w_{C,k}-(\G_t\dd)_k}{d_n},\quad k\in\mathcal D.\end{equation}
+In the others, \eqref{eq:clos} holds component by component, but it contains the unknown $q_n$, which couples them:
+\begin{equation}\mu\,q_k+(\mu+\lambda)\,q_n\,n_k=t_k-c_k,\quad k\notin\mathcal D.\label{eq:mixk}\end{equation}
+Write $q_n=q_D+s$ with the known $q_D=\sum_{k\in\mathcal D}q_kn_k$ and the unknown $s=\sum_{k\notin\mathcal D}q_kn_k$. Multiply~\eqref{eq:mixk} by $n_k$ and sum over the free components, with $N=\sum_{k\notin\mathcal D}n_k^2$:
+\begin{equation}\mu s+(\mu+\lambda)(q_D+s)N=\sum_{k\notin\mathcal D}(t_k-c_k)n_k\ \Rightarrow\
+\boxed{\ s=\frac{\sum_{k\notin\mathcal D}\big[t_k-c_k-(\mu+\lambda)q_Dn_k\big]n_k}{\mu+(\mu+\lambda)N}\ }\end{equation}
+No system has to be solved. With no given component, $q_D=0$ and $N=1$ and~\eqref{eq:q} returns; with all given, $N=0$ and the condition is a fixed displacement. One formula now covers four boundary types.
+
+\step{Test.} A linear displacement field on a mesh rotated by $30^\circ$, so that $\n$ is not aligned with any axis and all terms are active: error $3\cdot10^{-7}$.
+
+\step{Silent typing errors.} \code{sldFixv} instead of \code{sldFixV} would simply have left $v$ free, a different problem without any message. Unknown options now stop the run.
+
+\subsection{The plate with a hole: the first explanation was wrong}\label{sec:hole}
+\step{Symptom.} After all this, the stress concentration factor was $K_t=2.78$ instead of 3, almost the same as before the corrections.
+
+\step{First explanation.} The value written on the boundary was a copy of the cell value. The cell centre lies inside the material, where the stress is lower. Kirsch's solution on the line $\theta=90^\circ$,
+\begin{equation}\frac{\sigma_\theta}{\sigma_\infty}=\frac12\Big(1+\frac{a^2}{r^2}\Big)+\frac12\Big(1+\frac{3a^4}{r^4}\Big),\end{equation}
+gives $2.69$ at $r=1.05a$. That seemed to explain everything. The stress was then computed from the face gradient, so that it satisfies the prescribed traction. Result: $2.75$. Not better.
+
+\step{Looking instead of guessing.} A debug build printed the values around the hole (Fig.~\ref{fig:edge}). Two things became clear. The cell centres are at $r\approx1.02a$, not $1.05a$, where the exact value is still $2.83$, so the copy could not explain the gap.
+And the \emph{cell} values themselves scatter around the exact curve. The mesh has 16 faces on the quarter hole and irregular triangles behind them. Linear extrapolation from the cells to the edge made the scatter worse, so it was removed again.
+
+\begin{figure}[htb]\centering\includegraphics[width=.74\linewidth]{hole_edge.pdf}
+\caption{Hoop stress around the hole on the old triangular mesh. The computed cell values are already wrong; extrapolation amplifies the scatter.}\label{fig:edge}\end{figure}
+
+\step{The answer} came the next morning with a new mesh, made with Salome. With quadrilateral cells refined towards the hole and an \emph{unchanged} solver, $K_t=2.985$.
+
+\step{A second surprise.} On the plate with $W=10a$, $K_t$ passed 3 and went on to $3.086$. The comment in the input file said that a finite plate approaches 3 from below. It is the opposite: the hole weakens a finite section, which raises the peak.
+For $W=40a$ the limit is $3.005$. An independent finite element program written for this purpose gave $3.0858$ and $3.0051$.
+
+\lesson{A plausible explanation with a matching number is still a guess. Print the values where the error is, and vary the mesh before touching the code.}
+
+%==========================================================================
+\section{26 December, morning: two errors that hid each other}\label{sec:dist}
+\subsection{An error that does not decrease}
+For the first report every case was run on a family of meshes, including distorted ones. A bar in uniform tension should be exact on \emph{any} mesh, because the displacement is linear. It was not:
+\begin{center}\small\begin{tabular}{@{}lrrr@{}}\toprule Distorted mesh & D1 & D2 & D3\\\midrule cells & 80 & 320 & 1280\\ largest $\tau_{xy}$ error on the boundary, \% of $\sigma$ & 9.7 & 9.7 & 9.3\\\bottomrule\end{tabular}\end{center}
+An error that stays constant under refinement is not a truncation error. Some equation is inconsistent.
+
+\subsection{First suspect: the face gradient of Loci}
+On an inner face Loci averages the two cell gradients, keeps the tangential part and replaces the normal part by the difference of the cell values:
+\begin{equation}\nabla\phi_f^{\text{Loci}}=\bm g_t+\n\,\frac{\phi_N-\phi_C}{\dd\cdot\n}.\end{equation}
+Insert a linear field, $\phi_N-\phi_C=\bm g\cdot\dd=g_n(\n\cdot\dd)+\bm g_t\cdot\dd$:
+\begin{equation}\nabla\phi_f^{\text{Loci}}=\bm g+\n\,\frac{\bm g_t\cdot\dd}{\dd\cdot\n},\qquad
+\left|\frac{\bm g_t\cdot\dd}{\dd\cdot\n}\right|\le|\bm g_t|\tan\theta .\label{eq:loci}\end{equation}
+$\theta$ is the angle between $\dd$ and $\n$. On meshes that are refined with the same distortion $\theta$ stays constant, and so does the error. This looked exactly like the symptom. The correction demands that the gradient reproduce the difference along $\dd$, $\nabla\phi_f\cdot\dd=\phi_N-\phi_C$:
+\begin{equation}\boxed{\ \nabla\phi_f=\bm g_t+\n\,\frac{(\phi_N-\phi_C)-\bm g_t\cdot\dd}{\dd\cdot\n}\ }\label{eq:face}\end{equation}
+It was programmed and tested: $9.4\,\%$ instead of $9.3\,\%$. No effect. The report of that morning therefore said that the face gradient was \emph{not} the reason. That was wrong.
+
+\subsection{Second suspect: the symmetry planes}
+The question ``how do we fix these weaknesses?'' led to a closer look at the boundary conditions. The symmetry condition used the cell displacement without its normal component,
+$\w_f=\w_C-(\w_C\cdot\n)\n$. That assumes that the face centre lies exactly opposite the cell centre.
+\begin{center}\begin{tikzpicture}[>=Stealth,scale=1.15,font=\small]
+\draw[thick] (0,0)--(5,0) node[right]{symmetry plane}; \draw (0.4,0)--(0.9,1.8)--(3.6,2.1)--(4.0,0);
+\fill (2.75,1.05) circle(1.6pt) node[above]{$C$}; \fill (2.2,0) circle(1.6pt) node[below]{$f$}; \draw[->] (2.75,1.05)--(2.25,.06) node[midway,left]{$\dd$};
+\draw[dashed] (2.75,1.05)--(2.75,0); \draw[<->] (2.2,-.42)--(2.75,-.42) node[right]{$\dd_t$};
+\end{tikzpicture}\end{center}
+On a distorted cell it does not. Under tension $u=\varepsilon x$, the face centre has the displacement $u_C+\varepsilon d_x$, not $u_C$. The error in the face value is $\varepsilon d_x=\OO(h)$; the gradient divides it by $h$, and an $\OO(1)$ error remains.
+
+\step{Derivation.} On the plane $\w\cdot\n=0$, and the tangential displacement has no normal derivative, so $\q=q_n\n$. With~\eqref{eq:wf},
+\begin{equation}0=\w_f\cdot\n=\w_C\cdot\n+(\G_t\dd)\cdot\n+d_nq_n\ \Rightarrow\ q_n=-\frac{\w_C\cdot\n+(\G_t\dd)\cdot\n}{d_n},\end{equation}
+\begin{equation}\boxed{\ \w_f=\w_C-(\w_C\cdot\n)\,\n+\big[\G_t\dd-(\G_t\dd\cdot\n)\,\n\big]\ }\label{eq:sym}\end{equation}
+The bracket was missing.
+
+\subsection{Four experiments instead of two}
+Now both corrections existed. The mixed condition derived the evening before already contains the offset, so replacing symmetry by the equivalent \code{sldMixed(sldFixV=0)} tested it without new code:
+\begin{table}[H]\centering\small\caption{Largest $\tau_{xy}$ error on the boundary, mesh D3, \% of $\sigma$.}
+\begin{tabular}{@{}lcc@{}}\toprule & Loci face gradient & face gradient \eqref{eq:face}\\\midrule symmetry without offset & 9.3 & 9.4\\ with the offset & 0.23 & \textbf{0.00}\\\bottomrule\end{tabular}\end{table}
+The table explains the mistake. The symmetry error is 40 times larger and hides the other one completely. Correcting only the smaller error changes nothing visible, and the conclusion ``not guilty'' looks justified.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{uniaxial_ablation.png}
+\caption{Uniaxial tension on a distorted mesh, before and after the corrections (from the report).}\end{figure}
+
+\step{Consequence for the code.} The same offset had to be right in every boundary condition. All of them now use one function, \code{sldFaceClosure} in \code{include/sldBoundary.h}, so it cannot be forgotten in one of them. The face gradient~\eqref{eq:face} is in \code{gradient.loci}; Loci was not changed.
+
+\step{A side effect of the output.} The first report had stated $3\,\%$, not $9\,\%$. The plotted values were averages at the nodes, which smooth an error that sits in single faces. The solver now also writes the values of cells and faces without averaging.
+
+\lesson{When a correction has no effect, that does not acquit it: another error may be larger. With two suspects, run all four combinations.}
+
+%==========================================================================
+\section{26 December, midday: the last order of accuracy}\label{sec:edge}
+\subsection{Measuring where the solver computes}
+The errors of the pressurised ring fell with orders between $1.1$ and $1.7$. A second-order scheme should give 2. Measured directly in cells and faces, with $p=\log_2(e_{2h}/e_h)$, the picture was clear: displacement $1.96$; stress in inner cells $1.96$ to $1.98$; hoop stress on the inner edge $1.00$. The solution was second-order. The loss was in the evaluation at the boundary, just where the stress peaks.
+
+\step{Cause.} $\q$ came from the traction, but the tangential gradient $\G_t$ was a copy from the cell centre:
+\begin{equation}\G(\bm x_f)=\G(\bm x_C)+\underbrace{(\nabla\G)\,\dd}_{\OO(h),\ \text{dropped}}+\OO(h^2).\end{equation}
+
+\step{Solution.} Estimate the slope of each $G_{ij}$ from the differences to the neighbouring cells:
+\begin{equation}\min_{\bm y}\sum_N\frac{(\bm y\cdot\dd_N-\Delta G_{ij,N})^2}{|\dd_N|^2}\ \Rightarrow\ \mathbf M\bm y=\sum_N\frac{\dd_N\,\Delta G_{ij,N}}{|\dd_N|^2},\quad \mathbf M=\sum_N\frac{\dd_N\otimes\dd_N}{|\dd_N|^2},\end{equation}
+\begin{equation}\boxed{\ G_{ij}(\bm x_f)\approx G_{ij}(\bm x_C)+\bm y\cdot\dd\ }\end{equation}
+The normal part is \emph{not} extrapolated. It comes from~\eqref{eq:q} with the traction that acts on the face, so $\sig_f\n=\tr$ stays exact.
+
+\step{Two details.} A 2D case is one cell thick; it has no neighbours in $z$ and $\mathbf M$ is singular. A shift of $10^{-8}\iz\mathbf M$ on the diagonal gives a zero slope in that direction. And at a symmetry plane $\partial\G_t/\partial n=\bm0$, so there the extrapolation only follows the plane.
+
+\begin{table}[H]\centering\small\caption{Mean error of the hoop stress on the edge of the ring, \%.}
+\begin{tabular}{@{}lrrrrr@{}}\toprule Mesh & L1 & L2 & L3 & L4 & last order\\\midrule $\G_t$ copied & 24.4 & 12.1 & 6.02 & 2.99 & 1.01\\ $\G_t$ extrapolated & 7.49 & 2.09 & 0.55 & 0.14 & 1.96\\\bottomrule\end{tabular}\end{table}
+On the plate with $W=40a$ the finest mesh gave $K_t=2.956$ with the copy and $3.003$ with the extrapolation.
+
+\step{But had extrapolation not failed the night before?} Yes, on triangles, and it still does: on \code{hole.vog} the edge error grows from $20\,\%$ to $29\,\%$. The gradient error of a cell is
+\begin{equation}\bm g-\nabla\phi\approx\tfrac12\,\mathbf N^{-1}\sum_kS_k^2\,\dd_k\,(\dd_k\T\mathbf H\,\dd_k),\qquad\mathbf N=\sum_kS_k^2\,\dd_k\otimes\dd_k,\end{equation}
+with $\mathbf H$ the matrix of second derivatives. The sum is odd in $\dd_k$. If the neighbours come in opposite pairs it cancels, and what is left varies smoothly. On irregular triangles it does not cancel and jumps from cell to cell; dividing those jumps by $h$ to get a slope makes noise out of them. So the option \code{sldBndExtrap: 0} remains.
+
+\step{Tried and rejected.} The extrapolated gradient could also be used inside the boundary conditions. The ring gained almost nothing, and the plate needed 64 iterations instead of 46.
+
+\subsection{Three traps on the way}
+\begin{itemize}[nosep]
+\item The first comparison printed empty arrays: \code{h5dump} does not write array types in binary form. The reader now uses the text output.
+\item One comparison gave \emph{exactly} the old numbers. The script that edited the source had stopped at a failed check, so \code{make} had nothing to do and the old program ran. Identical digits are a warning sign.
+\item Without acceleration the ring did not converge. Had the new code caused it? The solver from before the change behaved in the same way: at relaxation $1.0$ it stalls, at $0.9$ it converges slowly, in about 6\,200 iterations.
+\end{itemize}
+
+%==========================================================================
+\section{26 December, afternoon: three dimensions}
+\subsection{Formulas in the input file}
+So far a boundary could only have one constant value. A manufactured solution needs functions of position. Loci has an expression class, and the plan was to use it. A small test program with 28 expressions showed that it cannot evaluate \code{-x} or \code{x^2} and accepts \code{(x} without the closing bracket.
+A parser of about 80 lines replaced it (\code{include/sldField.h}), with the usual precedence:
+\begin{src}
+sum   = prod  { (+|-) prod }        prod  = sign { (*|/) sign }
+sign  = -sign | power               power = atom [ ^ sign ]         ->  -x^2 = -(x^2)
+\end{src}
+
+\subsection{A manufactured solution}
+Choose any smooth field, here
+\begin{equation}\w=10^{-5}\begin{pmatrix}\sin(2x+y-z)\\\cos(x-2y+z)\\\sin(x+y+2z+\tfrac12)\end{pmatrix},\end{equation}
+insert it in the equations and call what is left the load:
+\begin{equation}\bm f=-\nabla\cdot\sig(\w)=-\mu\nabla^2\w-(\lambda+\mu)\nabla(\nabla\cdot\w).\end{equation}
+With this load, and with displacements and tractions of $\w$ on the boundary, the solver must return $\w$. The field has all displacement and stress components, unlike the 2D cases.
+
+\subsection{Tetrahedra that do not converge}\label{sec:corner}
+\step{Symptom.} All hexahedral meshes converged in about 20 iterations. The tetrahedra converged with given displacements, but with tractions not in 2000 iterations. The residual was $3\cdot10^{-5}$: slow, one might think, but harmless.
+
+\step{Looking.} The list of the worst faces said something else. Three faces had displacements $10^{13}$ times too large, and all three belonged to one cell, in the corner $x=y=z=1$ where three traction boundaries meet.
+
+\step{Why.} A tetrahedron in a corner has three boundary faces and \emph{one} neighbour. Give the cell a rotation $\bm\omega$ about the line to that neighbour, $\bm\omega\parallel\dd_N$:
+\begin{equation}\delta\w(\bm x)=\bm\omega\times(\bm x-\bm x_C).\end{equation}
+\begin{enumerate}[nosep]
+\item The neighbour does not notice: $\delta\w(\bm x_N)=\bm\omega\times\dd_N=\bm0$.
+\item The strain does not change, since the gradient of $\delta\w$ is antisymmetric. So by~\eqref{eq:t} no traction changes, and the force balance does not notice either.
+\item The boundary faces follow: with $\G_t$ taken from the rotated cell gradient, \eqref{eq:wf} returns exactly the rotated face displacements.
+\item The rotated faces reproduce the rotated gradient in~\eqref{eq:lsq}.
+\end{enumerate}
+The loop gradient $\to$ boundary value $\to$ gradient reproduces \emph{any} rotation: it has an eigenvalue of one. Nothing holds the cell, small disturbances accumulate, and the residual shows almost nothing because of point~2.
+A cell with two or more neighbours in different directions cannot do this.
+
+\step{Solution.} Break the loop. A cell with a single interior neighbour takes the gradient of that neighbour in the boundary closure,
+\begin{equation}\G_t\ \text{from}\ \G_N\ \text{instead of}\ \G_C .\end{equation}
+For a linear field both are equal, so the exactness of section~\ref{sec:dist} is kept.
+
+\step{Check.} The two coarse meshes converged in 86 and 64 iterations, and the 2D results did not change (relative difference at most $2.5\cdot10^{-10}$).
+
+\lesson{The residual measures the force balance. An error that produces no force is invisible to it. Always look at the solution as well.}
+
+\subsection{What the 3D study says}
+\begin{table}[H]\centering\small\caption{Observed orders in the last refinement, manufactured solution with mixed conditions.}
+\begin{tabular}{@{}lccc@{}}\toprule Mesh & displacement & stress, cells & stress, boundary\\\midrule Hexahedra & 1.99 & 1.49 & 1.48\\ Hexahedra, distorted & 1.96 & 1.28 & 1.35\\ Tetrahedra & 2.02 & 1.01 & 0.84\\\bottomrule\end{tabular}\end{table}
+The displacement is second order everywhere. The stress is not. In cells next to a boundary the least-squares stencil is one-sided; for a neighbour at $h$ and a traction boundary at $h/2$ the error can be written down,
+\begin{equation}g=w'-0.30\,h\,w''+\OO(h^2),\end{equation}
+first order in a layer of volume $\OO(h)$. In the $L_2$ norm this gives
+\begin{equation}\Big(\int e^2\,dV\Big)^{1/2}\sim\big(h^2\cdot h\big)^{1/2}=h^{1.5},\end{equation}
+which is the observed $1.49$. The coefficient $0.30$ also appears in the body force test: errors of $3.00$, $1.50$ and $0.75\,\%$ in the end cells for $h=0.1$, $0.05$ and $0.025$. On tetrahedra the stencil is irregular everywhere, hence the order 1.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{mms3d_error.png}
+\caption{Where the error of the manufactured solution lies (from the report).}\end{figure}
+
+\step{And a small one.} The finest runs ``finished'' after 0.15 seconds. They had never started: 16 processes were requested, and OpenMPI allows 10 on this machine.
+
+%==========================================================================
+\section{26 December, later that afternoon: heat and a real specimen}
+\subsection{Thermal stress}
+Only the elastic part of the strain produces stress, $\eps^e=\eps-\alpha\Delta T\,\I$. Inserted in Hooke's law,
+\begin{equation}\sig=2\mu(\eps-\alpha\Delta T\I)+\lambda\iz(\eps-\alpha\Delta T\I)\I=2\mu\eps+\lambda\iz(\eps)\I-\underbrace{(3\lambda+2\mu)\alpha}_{\beta}\,\Delta T\,\I .\end{equation}
+The matrix does not change. Each face receives the extra force $-\beta\Delta T_f\,\n S_f$.
+
+\step{The place to be careful} is the boundary. The prescribed traction is the total one, $\tr=\tr^e-\beta\Delta T\n$, while the closure~\eqref{eq:q} describes the elastic law. It must therefore receive
+\begin{equation}\tr^e=\tr+\beta\Delta T\,\n .\end{equation}
+Without this a heated free surface would be pressed inwards by $\beta\Delta T$.
+
+\step{Check.} A free body heated uniformly expands, $\w=\alpha\Delta T\,\bm x$, and must stay free of stress. That needs $2\mu\alpha\Delta T+3\lambda\alpha\Delta T-\beta\Delta T=0$, an exact cancellation of large numbers, on any mesh. The largest stress was $7.5\cdot10^{-6}$ relative, also on distorted meshes and tetrahedra. A heated ring converged to its exact solution with orders of $1.93$ to $1.97$.
+
+\subsection{Against a measurement}
+The open data set of Tr\"oger et al.\ contains the displacement field of a steel plate with a hole, measured by digital image correlation.
+\begin{itemize}[nosep]
+\item \textbf{The load was missing} in the data set. The publication gives it: $106.26$ MPa.
+\item \textbf{Raw data} contain isolated outliers of several micrometres near the edges, while the noise elsewhere is about $0.3\,\mu$m.
+\item \textbf{Rigid motion.} The camera also sees the movement of the specimen in the machine. With $(X_i,Y_i)$ the measuring points, two translations and one rotation are fitted to the difference $\Delta u,\Delta v$ and removed:
+\begin{equation}\min_{a,b,\omega}\sum_i\big(\Delta u_i-a+\omega Y_i\big)^2+\big(\Delta v_i-b-\omega X_i\big)^2 .\end{equation}
+\item \textbf{No fitting of the material.} $E=210$ GPa and $\nu=0.3$ are nominal values. Fitting $E$ would have improved the agreement and proved nothing.
+\end{itemize}
+The axial displacement agrees within $0.96\,\mu$m rms, $2.1\,\%$ of its range. What remains is not random: the measured strain is $13\,\%$ larger on one side of the hole than on the other. A symmetric specimen under a symmetric load cannot do that. Eccentric clamping or the camera alignment may be the reason; the data do not decide it.
+
+%==========================================================================
+\section{26 December, end of the day: keeping it correct}
+The segregated solver was separated as \texttt{FVM\_structural\_segregated}, with a test that solves ten cases, compares them with the validated results and takes ten seconds. A test that never fails proves little, so three errors were built in on purpose:
+\begin{center}\small\begin{tabular}{@{}lc@{}}\toprule Built-in error & failed tests of 17\\\midrule $\w_f=\w_C$, the error of June & 12\\ transpose term multiplied by $0.99$ & 12\\ wrong sign of the thermal stress in the output & 2\\\bottomrule\end{tabular}\end{center}
+All three were found. Had this test existed in June, the first evening of this journal would have been shorter.
+
+\section{Notes on Loci}
+Small things that cost time and will come up again.
+\begin{itemize}[nosep]
+\item A \code{:} directly after a variable inside a rule, as in \code{c ? $x : y}, is read as part of the name. Write \code{c ? ($x) : y}.
+\item Outside the generated code some types need their namespace: \code{Loci::tensor3d<real>}, \code{Loci::storeRepP}.
+\item A quantity that depends on itself within one iteration cannot be scheduled. Lag it with \code{{n}} and \code{{n+1}}, give it a value at \code{{n=0}}, and add it to the state of the Anderson acceleration.
+\item Choosing \code{petsc} by name alone uses Loci's own tolerances. The default controls had to be set as well.
+\item The nodal output leaves symmetry faces out of the average only if Loci knows their name. \code{sldSymmetry} is not known to it.
+\item \code{extract -vtk} accepts at most five fields in one call.
+\item Always build with \code{make -j8}; a serial build takes minutes.
+\end{itemize}
+
+\section{Open questions}
+\begin{itemize}[nosep]
+\item Stress of second order on irregular meshes. The boundary cell and the irregular stencil both need a better gradient.
+\item Thin plates still need thousands of iterations. If the estimate of section 3 is right, the cure is to solve the three components together.
+\item The accuracy of the stress for $\nu\to\frac12$ has not been tested, only the convergence.
+\item The 13\,\% asymmetry in the measurement.
+\item \texttt{Combined} still sets the face value on traction boundaries equal to the cell value, for the velocity. Its effect there has not been measured.
+\end{itemize}
+\end{document}
