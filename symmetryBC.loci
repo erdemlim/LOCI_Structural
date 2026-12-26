@@ -1,6 +1,7 @@
 #include <Loci.h>
 #include <math.h>
 #include <iostream>
+#include "sldBoundary.h"
 
 $include "FVM.lh"
 $include "solid.lh"
@@ -8,51 +9,27 @@ $include "solid.lh"
 // ===========================================================================
 //  symmetryBC.loci  --  symmetry plane:  w_n = 0,  d w_t / dn = 0.
 //  .vars:  BC_x = sldSymmetry
-//  Primary use: z-faces of a single-layer slab -> PLANE STRAIN, and the roller
-//  planes of the uniaxial / hole cases.  Reuses the shear (sldMu) symmetry terms
-//  from SIMPLE with Velocity -> sldDisplacement, plus the sldLambda(div w) normal
-//  term (= sigma_nn part) needed to reproduce uniform strain exactly.
+//  z-faces of a single-layer slab (plane strain) and roller planes.
+//  w_f includes the tangential offset G_t.d of the face centre from the foot of
+//  the cell centre; without it the error on distorted meshes does not converge.
 // ===========================================================================
 
-$rule pointwise(distanceVec<-ci->cellcenter, facecenter), constraint(sldSymmetry_BC) {
-  $distanceVec = $facecenter - $ci->$cellcenter ;
+$rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,gradv3d(sldDisplacement)),
+                area,distanceVec,sldMu,sldLambda), constraint(sldSymmetry_BC) {
+  const vect3d gc[3] = {$ci->$gradv3d(sldDisplacement).x,$ci->$gradv3d(sldDisplacement).y,$ci->$gradv3d(sldDisplacement).z} ;
+  sldFaceClosure f ;
+  f.setTangential(gc,$area.n) ;
+  f.symmetry($ci->$sldDisplacement,$distanceVec,$area.n,$sldMu,$sldLambda) ;
+  $sldDispJumpNew = f.jump ;
+  $sldBCForceDens = f.t ;
 }
-$rule pointwise(boundaryNormalDistanceMag<-area, distanceVec), constraint(sldSymmetry_BC) {
-  const vect3d boundaryNormalDistanceVec = dot($distanceVec,$area.n)*$area.n ;
-  $boundaryNormalDistanceMag = norm(boundaryNormalDistanceVec) ;
+// The lagged jump belongs to an older w_C, so project again: w_f.n = 0 always.
+$rule pointwise(sldDisplacement_f<-ci->sldDisplacement,sldDispJump,area), constraint(sldSymmetry_BC) {
+  const vect3d w = $ci->$sldDisplacement + $sldDispJump ;
+  $sldDisplacement_f = w - dot(w,$area.n)*$area.n ;
 }
-
-// Mirror the displacement: zero the component normal to the symmetry plane
-$rule pointwise(sldDisplacement_f<-ci->sldDisplacement, area), constraint(sldSymmetry_BC) {
-  const vect3d normComp = dot($ci->$sldDisplacement,$area.n)*$area.n ;
-  $sldDisplacement_f = $ci->$sldDisplacement - normComp ;
-}
-$rule pointwise(sldUDisp_f<-sldDisplacement_f), constraint(sldSymmetry_BC) { $sldUDisp_f = $sldDisplacement_f[0] ; }
-$rule pointwise(sldVDisp_f<-sldDisplacement_f), constraint(sldSymmetry_BC) { $sldVDisp_f = $sldDisplacement_f[1] ; }
-$rule pointwise(sldWDisp_f<-sldDisplacement_f), constraint(sldSymmetry_BC) { $sldWDisp_f = $sldDisplacement_f[2] ; }
-
-// Implicit diagonal: only the normal component is constrained (Darwish 15.154)
-$rule pointwise(sldFluxCfVisc<-area, boundaryNormalDistanceMag, sldMu), constraint(sldSymmetry_BC) {
-  $sldFluxCfVisc[0] = 2.*$sldMu*$area.sada*($area.n[0])*($area.n[0])/$boundaryNormalDistanceMag ;
-  $sldFluxCfVisc[1] = 2.*$sldMu*$area.sada*($area.n[1])*($area.n[1])/$boundaryNormalDistanceMag ;
-  $sldFluxCfVisc[2] = 2.*$sldMu*$area.sada*($area.n[2])*($area.n[2])/$boundaryNormalDistanceMag ;
-}
-// Explicit normal-stress source (Darwish 15.150): b_C += -2 mu Sb/dperp (w_C.n_off) n_k
-$rule pointwise(sldFluxVf<-area, boundaryNormalDistanceMag, sldMu, ci->sldDisplacement), constraint(sldSymmetry_BC) {
-  $sldFluxVf[0] = -$sldMu*2.0*$area.sada*($ci->$sldDisplacement[1]*$area.n[1] + $ci->$sldDisplacement[2]*$area.n[2])*$area.n[0]/$boundaryNormalDistanceMag ;
-  $sldFluxVf[1] = -$sldMu*2.0*$area.sada*($ci->$sldDisplacement[0]*$area.n[0] + $ci->$sldDisplacement[2]*$area.n[2])*$area.n[1]/$boundaryNormalDistanceMag ;
-  $sldFluxVf[2] = -$sldMu*2.0*$area.sada*($ci->$sldDisplacement[0]*$area.n[0] + $ci->$sldDisplacement[1]*$area.n[1])*$area.n[2]/$boundaryNormalDistanceMag ;
-}
-
-// Tangential traction is zero (shear2ndPart = 0); the sldLambda(div w) part of the
-// NORMAL traction sigma_nn IS required (= sigma_zz, ~30% of the face traction)
-// to reproduce uniform strain.  div w from the interior cell gradient (exact for
-// linear fields).
-$rule pointwise(sldShear2ndPart), constraint(sldSymmetry_BC) { $sldShear2ndPart = vect3d(0.,0.,0.) ; }
-
-$rule pointwise(sldDilatation<-area, sldLambda, ci->(grads(sldUDisp),grads(sldVDisp),grads(sldWDisp))),
-  constraint(sldSymmetry_BC) {
-  const vect3d Sf = $area.sada * $area.n ;
-  const real divW = $ci->$grads(sldUDisp).x + $ci->$grads(sldVDisp).y + $ci->$grads(sldWDisp).z ;
-  $sldDilatation = $sldLambda*divW*Sf ;
+// Implicit diagonal: only the normal component is constrained
+$rule pointwise(sldFluxCfVisc<-area,boundaryNormalDistanceMag,sldMu,sldLambda), constraint(sldSymmetry_BC) {
+  const real a = (2.*$sldMu + $sldLambda)*$area.sada/$boundaryNormalDistanceMag ;
+  $sldFluxCfVisc = vect3d(a*$area.n.x*$area.n.x,a*$area.n.y*$area.n.y,a*$area.n.z*$area.n.z) ;
 }

@@ -23,7 +23,7 @@ $type sldWDisp store<real> ;
 
 // boundary / face values
 $type sldDisplacement_f store<vect3d> ;
-$type sldDispJump    store<vect3d> ;  // traction faces: lagged w_f - w_C
+$type sldDispJump    store<vect3d> ;  // boundary faces: lagged w_f - w_C
 $type sldDispJumpNew store<vect3d> ;
 $type sldUDisp_f store<real> ;
 $type sldVDisp_f store<real> ;
@@ -69,6 +69,7 @@ $type sldBCMask   store<vect3d> ;   // 1 = displacement component prescribed
 $type sldBCDisp   store<vect3d> ;   // its value (masked components)
 $type sldBCTrac   store<vect3d> ;   // traction (unmasked components)
 $type sldBCForceDens store<vect3d> ; // resulting face traction incl. reactions
+$type sldBndExtrap   param<int> ;    // 1 = extrapolate the boundary stress (gradient.loci)
 
 $type sldDispWall_BCoption Constraint ;
 $type sldTWall_BCoption    Constraint ;
@@ -78,8 +79,9 @@ $type sldFixedDisp_BC Constraint ;
 $type sldTraction_BC  Constraint ;
 $type sldPressure_BC  Constraint ;
 $type sldMixed_BC     Constraint ;
-$type sldNeumann_BC   Constraint ;   // sldTraction | sldPressure | sldMixed (main.loci)
 $type sldSymmetry_BC  Constraint ;
+$type sldPrescribed_BC Constraint ;  // all of the above but sldSymmetry (main.loci)
+$type sldClosure_BC    Constraint ;  // sldPrescribed_BC | sldSymmetry (main.loci)
 
 // ===========================================================================
 //  Geometry (computed in geom.loci) -- SHARED with SIMPLE, kept un-prefixed
@@ -93,6 +95,14 @@ $type EfMag store<real> ;
 $type geomFacLeft  store<real> ;
 $type geomFacRight store<real> ;
 $type boundaryNormalDistanceMag store<real> ;
+
+// ===========================================================================
+//  gradient.loci -- displacement gradient at the faces, rows = grad u, grad v, grad w
+// ===========================================================================
+$type sldGradF    store<Loci::tensor3d<Loci::real_t> > ;  // interior faces
+$type sldGradM    store<Loci::Array<real,6> > ;   // least squares for grad(grad w): matrix
+$type sldGradS    store<Loci::Array<real,27> > ;  //   and right-hand sides
+$type sldBndGrad  store<Loci::tensor3d<Loci::real_t> > ;  // boundary faces
 
 // ===========================================================================
 //  displacement.loci -- assembly of the three segregated component systems

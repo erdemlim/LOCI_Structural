@@ -1,5 +1,7 @@
 # FVM_structural — Tasarım ve Yol Haritası
 
+> Modül listesi: `MODULES.md`. Ayarlar: `cases/tutorial/tutorial.vars`. Denklemler: `report/main.pdf`.
+
 LOCI/FVM üzerinde, **Demirdžić & Muzaferija (1994)** "Finite Volume Method for
 Stress Analysis in Complex Domains" (IJNME 37:3751–3766) makalesindeki *segregated,
 deferred-correction* yöntemiyle, küçük-şekil-değiştirmeli izotropik lineer
@@ -277,7 +279,7 @@ Python (`boundary.py`) → makale (§2.2) → LOCI eşlemesi:
 | `traction` (Neumann) | `t = t_B` | kuvveti doğrudan `b`'ye ekle: `b += t_B · S_f`. `pOutlet.loci` deseni (matris katkısı yok). Sınır değeri `w_f`, `t_B`'den çözülen `∂w/∂n` ile kurulur; `w_f = w_C` sınır hücresi gradyanını bozar |
 | `sldPressure(sldPWall=p)` | `t = −p n` (p>0 iter) | `traction.loci`; yüz normali ile kurulan traction |
 | `sldMixed(sldFixU=..,sldFixV=..,sldFixW=..,sldTWall=[..])` | verilen bileşenlerde `w_k = w_B,k`, diğerlerinde `t_k = t_B,k` (varsayılan 0) | `traction.loci`; sabit bileşen implicit, tepki kuvveti RHS'te. Bilinmeyen seçenek adı koşuyu durdurur |
-| `symmetry` | `w_n=0, ∂w_t/∂n=0` | `symmetryBC.loci` deseni. **Plane-strain için z-yüzlerine uygulanır** (w-bileşeni kilitlenir) |
+| `symmetry` | `w_n=0, ∂w_t/∂n=0` | `symmetryBC.loci`. `w_f = (I−nn)(w_C + G_t·d)`; `G_t·d` atılırsa bozulmuş ağda hata inceltmeyle azalmaz. **Plane-strain için z-yüzlerine uygulanır** |
 | `zero_gradient` | `∂w/∂n=0` | eksik komşu katkısı eklenmez |
 
 `fixedDisp` ve `traction` katsayıları için `wallBC.loci`'deki tensor-projeksiyon
@@ -286,6 +288,11 @@ Traction BC'de ayrıca `λ(∇·w)` ve transpoz terimlerin sınır yüzü katkı
 eklenmeli (makale Appendix denklem 21).
 
 ---
+
+> **Ortak kapanış (2026-12-26):** bütün sınır koşulları `include/sldBoundary.h` içindeki `sldFaceClosure`'dan geçer
+> (`w_f − w_C = G_t·d + d_n q`, `t = μq + (λ+μ)(q·n)n + c`). Yüz gradyanı Loci'nin `gradv3d_f`'i değil, `gradient.loci`'deki
+> `sldGradF`'tir: `gradv3d_f` ortogonal olmayan yüzde `G_t·d`'yi çıkarmaz. Sınır gerilmesi, yüze taşınmış teğetsel gradyandan
+> hesaplanır (`sldBndExtrap: 1`; kaba üçgen ağda 0 daha az gürültülü). Türetim ve doğrulama: `report/main.pdf`.
 
 ## 6. Stress post-process — `stress.loci`
 

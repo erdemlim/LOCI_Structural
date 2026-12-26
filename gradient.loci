@@ -1,0 +1,96 @@
+#include <Loci.h>
+#include <math.h>
+#include <iostream>
+
+$include "FVM.lh"
+$include "solid.lh"
+
+// ===========================================================================
+//  gradient.loci  --  displacement gradient at interior and boundary faces.
+//
+//  Loci's gradv3d_f adds (w_R-w_L)/(d.n) n to the tangential part of the averaged
+//  cell gradient but does not subtract G_t.d, so it is wrong by O(1) on
+//  non-orthogonal faces.  Here, d = cellcenter_R - cellcenter_L:
+//      grad w_f = G_t + n [ (w_R - w_L) - G_t.d ] / (d.n)
+// ===========================================================================
+
+static inline vect3d faceGrad(const vect3d &gl, const vect3d &gr, real vl, real vr,
+                              real dw, const vect3d &d, const vect3d &n) {
+  const vect3d g = (vl*gr + vr*gl)/(vl + vr) ;
+  const vect3d gt = g - dot(g,n)*n ;
+  return gt + ((dw - dot(gt,d))/dot(d,n))*n ;
+}
+$rule pointwise(sldGradF<-(cr,cl)->(sldDisplacement,gradv3d(sldDisplacement),vol),distanceVec,area),
+  constraint((cl,cr)->geom_cells) {
+  const vect3d dw = $cr->$sldDisplacement - $cl->$sldDisplacement ;
+  $sldGradF.x = faceGrad($cl->$gradv3d(sldDisplacement).x,$cr->$gradv3d(sldDisplacement).x,$cl->$vol,$cr->$vol,dw.x,$distanceVec,$area.n) ;
+  $sldGradF.y = faceGrad($cl->$gradv3d(sldDisplacement).y,$cr->$gradv3d(sldDisplacement).y,$cl->$vol,$cr->$vol,dw.y,$distanceVec,$area.n) ;
+  $sldGradF.z = faceGrad($cl->$gradv3d(sldDisplacement).z,$cr->$gradv3d(sldDisplacement).z,$cl->$vol,$cr->$vol,dw.z,$distanceVec,$area.n) ;
+}
+
+// ---------------------------------------------------------------------------
+//  Boundary faces: extrapolate the cell gradient to the face,
+//      G_f = G_C + (grad G).d ,
+//  with grad G from least squares over the interior neighbours,
+//      M = sum d d^T/|d|^2 ,   S_ij = sum d (G_N - G_C)_ij/|d|^2 .
+//  Copying G_C instead makes the in-plane boundary stress first order.
+//  Used for the stress output only (stress.loci); in the boundary conditions it
+//  costs iterations and gains nothing.  sldBndExtrap = 0 copies G_C: the slope
+//  amplifies the cell-to-cell noise of coarse triangular meshes (hole.vog).
+// ---------------------------------------------------------------------------
+typedef Loci::Array<real,6>  sldArr6 ;
+typedef Loci::Array<real,27> sldArr27 ;
+static inline void gradLS(const vect3d &d, const vect3d *dG, sldArr6 &m, sldArr27 &s) {
+  const real w = 1./dot(d,d) ;
+  m[0] = w*d.x*d.x ; m[1] = w*d.x*d.y ; m[2] = w*d.x*d.z ;
+  m[3] = w*d.y*d.y ; m[4] = w*d.y*d.z ; m[5] = w*d.z*d.z ;
+  for(int i=0;i<3;++i)
+    for(int j=0;j<3;++j)
+      for(int k=0;k<3;++k) s[9*i+3*j+k] = w*dG[i][j]*d[k] ;
+}
+$rule unit(sldGradM), constraint(geom_cells) { for(int i=0;i<6;++i)  $sldGradM[i] = 0. ; }
+$rule unit(sldGradS), constraint(geom_cells) { for(int i=0;i<27;++i) $sldGradS[i] = 0. ; }
+// (G_N - G_C) and d both change sign with the side, so both cells get the same term
+$rule apply((cl,cr)->sldGradM<-distanceVec)[Loci::Summation], constraint((cl,cr)->geom_cells) {
+  const vect3d zero[3] = {vect3d(0.,0.,0.),vect3d(0.,0.,0.),vect3d(0.,0.,0.)} ;
+  sldArr6 m ; sldArr27 s ;
+  gradLS($distanceVec,zero,m,s) ;
+  join($cl->$sldGradM,m) ;
+  join($cr->$sldGradM,m) ;
+}
+$rule apply((cl,cr)->sldGradS<-distanceVec,(cl,cr)->gradv3d(sldDisplacement))[Loci::Summation], constraint((cl,cr)->geom_cells) {
+  const vect3d dG[3] = {$cr->$gradv3d(sldDisplacement).x - $cl->$gradv3d(sldDisplacement).x,
+                        $cr->$gradv3d(sldDisplacement).y - $cl->$gradv3d(sldDisplacement).y,
+                        $cr->$gradv3d(sldDisplacement).z - $cl->$gradv3d(sldDisplacement).z} ;
+  sldArr6 m ; sldArr27 s ;
+  gradLS($distanceVec,dG,m,s) ;
+  join($cl->$sldGradS,s) ;
+  join($cr->$sldGradS,s) ;
+}
+// M is singular in directions without neighbours (one-cell slab): the small shift
+// gives zero slope there.
+static inline vect3d solveShifted(const sldArr6 &m, const vect3d &b) {
+  const real e = 1e-8*(m[0]+m[3]+m[5]) + 1e-30 ;
+  const real a = m[0]+e, c = m[3]+e, f = m[5]+e, p = m[1], q = m[2], r = m[4] ;
+  const vect3d x0(c*f-r*r, q*r-p*f, p*r-q*c), x1(q*r-p*f, a*f-q*q, p*q-a*r), x2(p*r-q*c, p*q-a*r, a*c-p*p) ;
+  const real det = a*x0.x + p*x0.y + q*x0.z ;
+  return vect3d(dot(x0,b),dot(x1,b),dot(x2,b))/det ;
+}
+static inline Loci::tensor3d<real> extrapolate(Loci::tensor3d<real> g, const sldArr6 &m, const sldArr27 &s, const vect3d &d) {
+  const vect3d y = solveShifted(m,d) ;
+  vect3d e[3] ;
+  for(int i=0;i<3;++i)
+    for(int j=0;j<3;++j) e[i][j] = y.x*s[9*i+3*j] + y.y*s[9*i+3*j+1] + y.z*s[9*i+3*j+2] ;
+  g.x += e[0] ;  g.y += e[1] ;  g.z += e[2] ;
+  return g ;
+}
+$rule pointwise(sldBndGrad<-ci->(gradv3d(sldDisplacement),sldGradM,sldGradS),distanceVec,sldBndExtrap),
+  constraint(sldPrescribed_BC) {
+  $sldBndGrad = extrapolate($ci->$gradv3d(sldDisplacement),$ci->$sldGradM,$ci->$sldGradS,$sldBndExtrap*$distanceVec) ;
+}
+// Symmetry: d(G_t)/dn = 0 at the plane, so extrapolate only along it
+$rule pointwise(sldBndGrad<-ci->(gradv3d(sldDisplacement),sldGradM,sldGradS),distanceVec,area,sldBndExtrap),
+  constraint(sldSymmetry_BC) {
+  const vect3d dt = $distanceVec - dot($distanceVec,$area.n)*$area.n ;
+  $sldBndGrad = extrapolate($ci->$gradv3d(sldDisplacement),$ci->$sldGradM,$ci->$sldGradS,$sldBndExtrap*dt) ;
+}

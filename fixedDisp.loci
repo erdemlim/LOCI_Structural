@@ -1,6 +1,7 @@
 #include <Loci.h>
 #include <math.h>
 #include <iostream>
+#include "sldBoundary.h"
 
 $include "FVM.lh"
 $include "solid.lh"
@@ -8,57 +9,15 @@ $include "solid.lh"
 // ===========================================================================
 //  fixedDisp.loci  --  Dirichlet (prescribed-displacement) boundary, w = w_B.
 //  .vars:  BC_x = sldFixedDisp(sldDispWall=[ux,uy,uz])
-//
-//  MILESTONE 4: the boundary face contributes the FULL traction
-//      sigma.Sb = [ sldMu*grad w + sldMu*(grad w)^T + sldLambda*(div w) I ] . Sb
-//  split like the interior net scheme: isotropic sldMu normal diffusion implicit
-//  (+ RHS sldMu*w_B), transpose & dilatation explicit from the cell gradient
-//  (exact for linear fields -> patch-test exact, clamp no longer over-stiff).
+//  All three components are prescribed; the face force is the reaction computed
+//  by the common boundary closure in traction.loci.
 // ===========================================================================
 
-$rule pointwise(distanceVec<-ci->cellcenter, facecenter), constraint(sldFixedDisp_BC) {
-  $distanceVec = $facecenter - $ci->$cellcenter ;
-}
-$rule pointwise(boundaryNormalDistanceMag<-area, distanceVec), constraint(sldFixedDisp_BC) {
-  $boundaryNormalDistanceMag = dot($distanceVec,$area.n) ;
-}
-
-// Prescribed boundary displacement from the .vars option
 $rule pointwise(sldDispWall<-BC_options), constraint(sldDispWall_BCoption) {
   $BC_options.getOptionUnits("sldDispWall","m",$sldDispWall) ;
 }
-
-$rule pointwise(sldDisplacement_f<-ref->sldDispWall), constraint(sldFixedDisp_BC) {
-  $sldDisplacement_f = $ref->$sldDispWall ;
-}
-$rule pointwise(sldUDisp_f<-sldDisplacement_f), constraint(sldFixedDisp_BC) { $sldUDisp_f = $sldDisplacement_f[0] ; }
-$rule pointwise(sldVDisp_f<-sldDisplacement_f), constraint(sldFixedDisp_BC) { $sldVDisp_f = $sldDisplacement_f[1] ; }
-$rule pointwise(sldWDisp_f<-sldDisplacement_f), constraint(sldFixedDisp_BC) { $sldWDisp_f = $sldDisplacement_f[2] ; }
-
-// Implicit normal diffusion: ISOTROPIC  c = sldMu*Sb/dperp  (matches interior mu-Laplacian)
-$rule pointwise(sldFluxCfVisc<-area, boundaryNormalDistanceMag, sldMu), constraint(sldFixedDisp_BC) {
-  const real c = $sldMu*$area.sada/$boundaryNormalDistanceMag ;
-  $sldFluxCfVisc = vect3d(c,c,c) ;
-}
-// RHS Dirichlet contribution  c * w_B  (diagonal c*w_C + RHS c*w_B -> net c*(w_C-w_B))
-$rule pointwise(sldFluxVf<-area, boundaryNormalDistanceMag, sldMu, sldDisplacement_f), constraint(sldFixedDisp_BC) {
-  const real c = $sldMu*$area.sada/$boundaryNormalDistanceMag ;
-  $sldFluxVf = c*$sldDisplacement_f ;
-}
-
-// Boundary transpose  sldMu (grad w)^T . Sb  (cell gradient; exact for linear fields)
-$rule pointwise(sldShear2ndPart<-area, sldMu, ci->(grads(sldUDisp),grads(sldVDisp),grads(sldWDisp))),
-  constraint(sldFixedDisp_BC) {
-  const vect3d Sf = $area.sada * $area.n ;
-  const real sx = $ci->$grads(sldUDisp).x*Sf.x + $ci->$grads(sldVDisp).x*Sf.y + $ci->$grads(sldWDisp).x*Sf.z ;
-  const real sy = $ci->$grads(sldUDisp).y*Sf.x + $ci->$grads(sldVDisp).y*Sf.y + $ci->$grads(sldWDisp).y*Sf.z ;
-  const real sz = $ci->$grads(sldUDisp).z*Sf.x + $ci->$grads(sldVDisp).z*Sf.y + $ci->$grads(sldWDisp).z*Sf.z ;
-  $sldShear2ndPart = $sldMu*vect3d(sx,sy,sz) ;
-}
-// Boundary dilatation  sldLambda (div w) Sb  (cell gradient)
-$rule pointwise(sldDilatation<-area, sldLambda, ci->(grads(sldUDisp),grads(sldVDisp),grads(sldWDisp))),
-  constraint(sldFixedDisp_BC) {
-  const vect3d Sf = $area.sada * $area.n ;
-  const real divW = $ci->$grads(sldUDisp).x + $ci->$grads(sldVDisp).y + $ci->$grads(sldWDisp).z ;
-  $sldDilatation = $sldLambda*divW*Sf ;
+$rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->sldDispWall), constraint(sldFixedDisp_BC) {
+  $sldBCMask = vect3d(1.,1.,1.) ;
+  $sldBCDisp = $ref->$sldDispWall ;
+  $sldBCTrac = vect3d(0.,0.,0.) ;
 }

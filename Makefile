@@ -5,7 +5,7 @@ LOCI_BASE ?= /lustre/home/t23371/LOCI/Softwares/Loci-4.0-p5/Loci-Linux-x86_64-mp
 # Object files.  NOTE: some sources are written incrementally across milestones;
 # the build becomes complete once every listed .loci exists (see DESIGN_PLAN.md).
 OBJS  =  main.o varFileInputs.o geom.o initialValues.o \
-         displacement.o update.o convergenceCheck.o stress.o plot.o \
+         displacement.o gradient.o update.o convergenceCheck.o stress.o plot.o \
          fixedDisp.o traction.o symmetryBC.o \
          linearSolverFSGS.o linearSolverLSGS.o linearSolverSGS.o
 

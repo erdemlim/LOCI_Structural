@@ -1,6 +1,7 @@
 #include <Loci.h>
 #include <math.h>
 #include <iostream>
+#include "sldBoundary.h"
 
 $include "FVM.lh"
 $include "solid.lh"
@@ -16,19 +17,20 @@ $include "solid.lh"
 //        the others are free and carry the matching sldTWall component
 //        (default 0).  E.g. sldMixed(sldFixV=0) = roller sliding in x and z.
 //
-//  All three reduce to per-face data (sldBCMask, sldBCDisp, sldBCTrac), with
-//  mask_k = 1 where component k of the displacement is prescribed.  The union
-//  of the three face sets, sldNeumann_BC, is created in main.loci.
+//  These and sldFixedDisp reduce to per-face data (sldBCMask, sldBCDisp,
+//  sldBCTrac), with mask_k = 1 where component k of the displacement is
+//  prescribed.  The face sets sldPrescribed_BC (these four types) and
+//  sldClosure_BC (plus sldSymmetry) are created in main.loci.
 //
 //  The face force is t.Sb with t_k = prescribed traction (free component) or
 //  the reaction (fixed component); see Appendix eqn 23.  A body without enough
 //  displacement constraints is singular (rigid-body null space).
 // ===========================================================================
 
-$rule pointwise(distanceVec<-ci->cellcenter, facecenter), constraint(sldNeumann_BC) {
+$rule pointwise(distanceVec<-ci->cellcenter, facecenter), constraint(sldClosure_BC) {
   $distanceVec = $facecenter - $ci->$cellcenter ;
 }
-$rule pointwise(boundaryNormalDistanceMag<-area, distanceVec), constraint(sldNeumann_BC) {
+$rule pointwise(boundaryNormalDistanceMag<-area, distanceVec), constraint(sldClosure_BC) {
   $boundaryNormalDistanceMag = dot($distanceVec,$area.n) ;
 }
 
@@ -68,73 +70,42 @@ $rule pointwise(sldBCMask,sldBCDisp,sldBCTrac<-ref->BC_options), constraint(sldM
 }
 
 // ----- boundary displacement -----
-// w_f feeds the cell gradients (stress, transpose, dilatation), so a plain
-// w_f = w_C on free components corrupts the whole boundary cell.  With
-// grad w = G_t + q (x) n  (G_t = tangential part of the cell gradient, q = dw/dn)
-//    t = mu q + (mu+lambda)(q.n) n + c ,   c = mu G_t^T.n + lambda tr(G_t) n
-// fixed k:  q_k = (w_B - w_C - G_t.d)_k / (d.n)
-// free  k:  q_k from t_k = t_B,k  (rank-one system, solved in closed form)
-//    w_f = w_C + jump ,   jump = G_t.d + (d.n) q ,   d = facecenter - cellcenter
-// The cell gradient itself depends on w_f, so free components use the lagged
-// sldDispJump; sldDispJumpNew goes to the next iteration (update.loci).
-$rule pointwise(sldDisplacement_f<-ci->sldDisplacement,sldDispJump,sldBCMask,sldBCDisp), constraint(sldNeumann_BC) {
+// w_f feeds the cell gradients, so it must be consistent with the traction law:
+// see sldFaceClosure (include/sldBoundary.h).  The cell gradient itself depends on
+// w_f, so free components use the lagged sldDispJump; sldDispJumpNew goes to the
+// next iteration (update.loci).
+$rule pointwise(sldDisplacement_f<-ci->sldDisplacement,sldDispJump,sldBCMask,sldBCDisp), constraint(sldPrescribed_BC) {
   for(int k=0;k<3;++k)
     $sldDisplacement_f[k] = ($sldBCMask[k] > 0.5) ? $sldBCDisp[k]
                                                   : $ci->$sldDisplacement[k] + $sldDispJump[k] ;
 }
-$rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,gradv3d(sldDisplacement)),area,distanceVec,
-                sldBCMask,sldBCDisp,sldBCTrac,sldMu,sldLambda), constraint(sldNeumann_BC) {
-  const vect3d n = $area.n ;
-  const vect3d d = $distanceVec ;
-  const real  dn = dot(d,n) ;
-  const real  ml = $sldMu + $sldLambda ;
-  const vect3d gu = $ci->$gradv3d(sldDisplacement).x - dot($ci->$gradv3d(sldDisplacement).x,n)*n ;
-  const vect3d gv = $ci->$gradv3d(sldDisplacement).y - dot($ci->$gradv3d(sldDisplacement).y,n)*n ;
-  const vect3d gw = $ci->$gradv3d(sldDisplacement).z - dot($ci->$gradv3d(sldDisplacement).z,n)*n ;
-  const vect3d gd(dot(gu,d),dot(gv,d),dot(gw,d)) ;
-  const vect3d c = $sldMu*(n.x*gu + n.y*gv + n.z*gw) + $sldLambda*(gu.x + gv.y + gw.z)*n ;
-
-  vect3d q(0.,0.,0.) ;
-  real qnFix = 0. ;                       // fixed-component part of q.n
-  for(int k=0;k<3;++k)
-    if($sldBCMask[k] > 0.5) {
-      q[k] = ($sldBCDisp[k] - $ci->$sldDisplacement[k] - gd[k])/dn ;
-      qnFix += q[k]*n[k] ;
-    }
-  real rn = 0., nn = 0. ;                 // sums over the free components
-  for(int k=0;k<3;++k)
-    if($sldBCMask[k] <= 0.5) {
-      rn += ($sldBCTrac[k] - c[k] - ml*qnFix*n[k])*n[k] ;
-      nn += n[k]*n[k] ;
-    }
-  const real qn = qnFix + rn/($sldMu + ml*nn) ;
-  for(int k=0;k<3;++k) {
-    if($sldBCMask[k] > 0.5) {
-      $sldDispJumpNew[k] = 0. ;           // w_f is prescribed, nothing to lag
-      $sldBCForceDens[k] = $sldMu*q[k] + ml*qn*n[k] + c[k] ;   // reaction
-    } else {
-      q[k] = ($sldBCTrac[k] - c[k] - ml*qn*n[k])/$sldMu ;
-      $sldDispJumpNew[k] = gd[k] + dn*q[k] ;
-      $sldBCForceDens[k] = $sldBCTrac[k] ;
-    }
-  }
+$rule pointwise(sldDispJumpNew,sldBCForceDens<-ci->(sldDisplacement,gradv3d(sldDisplacement)),
+                area,distanceVec,sldBCMask,sldBCDisp,sldBCTrac,sldMu,sldLambda), constraint(sldPrescribed_BC) {
+  const vect3d gc[3] = {$ci->$gradv3d(sldDisplacement).x,$ci->$gradv3d(sldDisplacement).y,$ci->$gradv3d(sldDisplacement).z} ;
+  sldFaceClosure f ;
+  f.setTangential(gc,$area.n) ;
+  f.prescribed($sldBCMask,$sldBCDisp,$sldBCTrac,$ci->$sldDisplacement,$distanceVec,
+               $area.n,$sldMu,$sldLambda) ;
+  for(int k=0;k<3;++k)                    // prescribed w_f: nothing to lag
+    $sldDispJumpNew[k] = ($sldBCMask[k] > 0.5) ? 0. : f.jump[k] ;
+  $sldBCForceDens = f.t ;
 }
-$rule pointwise(sldUDisp_f<-sldDisplacement_f), constraint(sldNeumann_BC) { $sldUDisp_f = $sldDisplacement_f[0] ; }
-$rule pointwise(sldVDisp_f<-sldDisplacement_f), constraint(sldNeumann_BC) { $sldVDisp_f = $sldDisplacement_f[1] ; }
-$rule pointwise(sldWDisp_f<-sldDisplacement_f), constraint(sldNeumann_BC) { $sldWDisp_f = $sldDisplacement_f[2] ; }
+$rule pointwise(sldUDisp_f<-sldDisplacement_f), constraint(sldClosure_BC) { $sldUDisp_f = $sldDisplacement_f[0] ; }
+$rule pointwise(sldVDisp_f<-sldDisplacement_f), constraint(sldClosure_BC) { $sldVDisp_f = $sldDisplacement_f[1] ; }
+$rule pointwise(sldWDisp_f<-sldDisplacement_f), constraint(sldClosure_BC) { $sldWDisp_f = $sldDisplacement_f[2] ; }
 
 // ----- face contribution to the linear systems -----
 // Implicit diagonal only for the fixed components, a_k = [mu+(mu+lambda)n_k^2] Sb/dn
-$rule pointwise(sldFluxCfVisc<-area,boundaryNormalDistanceMag,sldBCMask,sldMu,sldLambda), constraint(sldNeumann_BC) {
+$rule pointwise(sldFluxCfVisc<-area,boundaryNormalDistanceMag,sldBCMask,sldMu,sldLambda), constraint(sldPrescribed_BC) {
   for(int k=0;k<3;++k)
     $sldFluxCfVisc[k] = $sldBCMask[k]*($sldMu + ($sldMu+$sldLambda)*$area.n[k]*$area.n[k])
                         *$area.sada/$boundaryNormalDistanceMag ;
 }
 // The full face force t.Sb goes to the RHS; a_k w_C cancels the implicit part at
 // convergence.
-$rule pointwise(sldFluxVf<-area,sldBCForceDens,sldFluxCfVisc,ci->sldDisplacement), constraint(sldNeumann_BC) {
+$rule pointwise(sldFluxVf<-area,sldBCForceDens,sldFluxCfVisc,ci->sldDisplacement), constraint(sldClosure_BC) {
   for(int k=0;k<3;++k)
     $sldFluxVf[k] = $sldBCForceDens[k]*$area.sada + $sldFluxCfVisc[k]*$ci->$sldDisplacement[k] ;
 }
-$rule pointwise(sldShear2ndPart), constraint(sldNeumann_BC) { $sldShear2ndPart = vect3d(0.,0.,0.) ; }
-$rule pointwise(sldDilatation),   constraint(sldNeumann_BC) { $sldDilatation   = vect3d(0.,0.,0.) ; }
+$rule pointwise(sldShear2ndPart), constraint(sldClosure_BC) { $sldShear2ndPart = vect3d(0.,0.,0.) ; }
+$rule pointwise(sldDilatation),   constraint(sldClosure_BC) { $sldDilatation   = vect3d(0.,0.,0.) ; }

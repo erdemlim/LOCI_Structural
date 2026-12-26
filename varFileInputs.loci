@@ -42,6 +42,9 @@ $rule singleton(sldBodyForce<-sldBodyForceX,sldBodyForceY,sldBodyForceZ) {
 $rule default(sldURelax) {
   $sldURelax = 0.99 ;   // 1.0 is faster for nu <~ 0.3; keep < 1 near nu = 0.5
 }
+$rule default(sldBndExtrap) {
+  $sldBndExtrap = 1 ;   // 0 is less noisy on coarse triangular meshes
+}
 $rule default(sldAndersonDepth) {
   $sldAndersonDepth = 20 ;
 }
@@ -63,7 +66,7 @@ $rule default(plot_modulo) {
 
 // ----- linear solver -----
 $rule default(fluidLinearSolver) {
-  $fluidLinearSolver = "fsgs" ;
+  $fluidLinearSolver = "petsc" ;   // its tolerances: setPetscDefaults in main.loci
 }
 $rule default(gauss_seidel_iter) {
   $gauss_seidel_iter = 200 ;

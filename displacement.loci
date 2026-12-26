@@ -81,8 +81,8 @@ $rule apply(cr->sldSumDcorr<-sldDcorrFlux)[Loci::Summation], constraint((cl,cr)-
 // ---------------------------------------------------------------------------
 //  Explicit piece 1: non-orthogonal diffusion correction  sldMu grad_f(w).Tf
 // ---------------------------------------------------------------------------
-$rule pointwise(sldFluxVf<-gradv3d_f(sldDisplacement), Tf, sldMu), constraint((cl,cr)->geom_cells) {
-  $sldFluxVf = $sldMu*dot($gradv3d_f(sldDisplacement), $Tf) ;
+$rule pointwise(sldFluxVf<-sldGradF, Tf, sldMu), constraint((cl,cr)->geom_cells) {
+  $sldFluxVf = $sldMu*dot($sldGradF, $Tf) ;
 }
 $rule unit(sldSumFluxVf), constraint(geom_cells) {
   $sldSumFluxVf = vect3d(0.,0.,0.) ;
@@ -97,11 +97,11 @@ $rule apply(cr->sldSumFluxVf<-sldFluxVf)[Loci::Summation], constraint(cr->geom_c
 // ---------------------------------------------------------------------------
 //  Explicit piece 2: transpose term  sldMu (grad w)^T . Sf
 // ---------------------------------------------------------------------------
-$rule pointwise(sldShear2ndPart<-gradv3d_f(sldDisplacement), area, sldMu), constraint((cl,cr)->geom_cells) {
+$rule pointwise(sldShear2ndPart<-sldGradF, area, sldMu), constraint((cl,cr)->geom_cells) {
   const vect3d Sf = $area.sada * $area.n ;
-  const real sx = $gradv3d_f(sldDisplacement).x.x*Sf.x + $gradv3d_f(sldDisplacement).y.x*Sf.y + $gradv3d_f(sldDisplacement).z.x*Sf.z ;
-  const real sy = $gradv3d_f(sldDisplacement).x.y*Sf.x + $gradv3d_f(sldDisplacement).y.y*Sf.y + $gradv3d_f(sldDisplacement).z.y*Sf.z ;
-  const real sz = $gradv3d_f(sldDisplacement).x.z*Sf.x + $gradv3d_f(sldDisplacement).y.z*Sf.y + $gradv3d_f(sldDisplacement).z.z*Sf.z ;
+  const real sx = $sldGradF.x.x*Sf.x + $sldGradF.y.x*Sf.y + $sldGradF.z.x*Sf.z ;
+  const real sy = $sldGradF.x.y*Sf.x + $sldGradF.y.y*Sf.y + $sldGradF.z.y*Sf.z ;
+  const real sz = $sldGradF.x.z*Sf.x + $sldGradF.y.z*Sf.y + $sldGradF.z.z*Sf.z ;
   $sldShear2ndPart = $sldMu*vect3d(sx,sy,sz) ;
 }
 $rule unit(sldSumShear2ndPart), constraint(geom_cells) {
@@ -117,11 +117,11 @@ $rule apply(cr->sldSumShear2ndPart<-sldShear2ndPart)[Loci::Summation], constrain
 // ---------------------------------------------------------------------------
 //  Explicit piece 3: dilatation  sldLambda (div w) Sf
 // ---------------------------------------------------------------------------
-$rule pointwise(sldDilatation<-gradv3d_f(sldDisplacement), area, sldLambda), constraint((cl,cr)->geom_cells) {
+$rule pointwise(sldDilatation<-sldGradF, area, sldLambda), constraint((cl,cr)->geom_cells) {
   const vect3d Sf = $area.sada * $area.n ;
-  const real divW = $gradv3d_f(sldDisplacement).x.x
-                  + $gradv3d_f(sldDisplacement).y.y
-                  + $gradv3d_f(sldDisplacement).z.z ;
+  const real divW = $sldGradF.x.x
+                  + $sldGradF.y.y
+                  + $sldGradF.z.z ;
   $sldDilatation = $sldLambda*divW*Sf ;
 }
 $rule unit(sldSumDilatation), constraint(geom_cells) {

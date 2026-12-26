@@ -1,5 +1,6 @@
 #include <Loci.h>
 #include <iostream>
+#include <sstream>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <fcntl.h>
@@ -30,14 +31,33 @@ static void checkMixedBCOptions(fact_db &facts) {
   }
 }
 
-// sldNeumann_BC = faces of all BC types implemented in traction.loci.  Always
-// created, possibly empty.
-static void createNeumannConstraint(fact_db &facts) {
-  const char *types[3] = {"sldTraction_BC","sldPressure_BC","sldMixed_BC"} ;
+// Without PETSCSolverControls in the .vars, solve each system only roughly: the
+// correction form (displacement.loci) needs no more, and PETSc's own default
+// tolerance is much tighter.
+static void setPetscDefaults(fact_db &facts) {
+  param<options_list> ctl ;
+  Loci::storeRepP sp = facts.get_variable("PETSCSolverControls") ;
+  if(sp != 0) {
+    ctl = sp ;
+    if(!ctl->getOptionNameList().empty()) return ;
+  }
+  param<options_list> def ;
+  istringstream in("<sldUInt=set(ksp_rtol=1e-2,ksp_max_it=2000),"
+                   "sldVInt=set(ksp_rtol=1e-2,ksp_max_it=2000),"
+                   "sldWInt=set(ksp_rtol=1e-2,ksp_max_it=2000)>") ;
+  in >> *def ;
+  if(sp != 0) facts.update_fact("PETSCSolverControls",def) ;
+  else        facts.create_fact("PETSCSolverControls",def) ;
+}
+
+// Unions of boundary face sets, always created (possibly empty):
+//   sldPrescribed_BC  displacement or traction prescribed per component (traction.loci)
+//   sldClosure_BC     the same plus the symmetry planes
+static void createBCUnion(fact_db &facts, const char *name, const vector<string> &types) {
   constraint faces ;
   faces = facts.get_variable("faces") ;
   entitySet all ;
-  for(int i=0;i<3;++i) {
+  for(size_t i=0;i<types.size();++i) {
     Loci::storeRepP sp = facts.get_variable(types[i]) ;
     if(sp != 0) {
       constraint c ;
@@ -45,10 +65,10 @@ static void createNeumannConstraint(fact_db &facts) {
       all += *c ;
     }
   }
-  constraint neumann ;
-  neumann = all ;
-  neumann.Rep()->setDomainKeySpace(faces.Rep()->getDomainKeySpace()) ;
-  facts.create_fact("sldNeumann_BC",neumann) ;
+  constraint u ;
+  u = all ;
+  u.Rep()->setDomainKeySpace(faces.Rep()->getDomainKeySpace()) ;
+  facts.create_fact(name,u) ;
 }
 
 int main(int argc, char *argv[])
@@ -115,6 +135,7 @@ int main(int argc, char *argv[])
     // Read in the user defined facts
     string varsFile = casename + ".vars" ;
     facts.read_vars(varsFile,rdb) ;
+    setPetscDefaults(facts) ;
     param<std::string> modelName ;
     *modelName = casename ;
     facts.create_fact("modelName",modelName) ;
@@ -130,7 +151,14 @@ int main(int argc, char *argv[])
     // to apply BCs with the name of the assigned BC and with an appended "_BC"
     setupBoundaryConditions(facts) ;
     checkMixedBCOptions(facts) ;
-    createNeumannConstraint(facts) ;
+    vector<string> types ;
+    types.push_back("sldFixedDisp_BC") ;
+    types.push_back("sldTraction_BC") ;
+    types.push_back("sldPressure_BC") ;
+    types.push_back("sldMixed_BC") ;
+    createBCUnion(facts,"sldPrescribed_BC",types) ;
+    types.push_back("sldSymmetry_BC") ;
+    createBCUnion(facts,"sldClosure_BC",types) ;
  
     // Subroutine for setting up the matrix data-structure that will be used by the  
     // linear system solver.   

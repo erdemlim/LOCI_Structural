@@ -190,3 +190,38 @@ $rule pointwise(OUTPUT<-cell2node_v3d(sldDisplacement),sldPlotPostfix,modelName)
   constraint(pos),conditional(sldDoPlot), option(disable_threading), prelude {
   dump_vector(seq,$cell2node_v3d(sldDisplacement),*$sldPlotPostfix,*$modelName,"vec","sldDisplacement") ;
 } ;
+
+// ---- values where the scheme computes them, without nodal averaging ----
+// output/sldCell_val.*, output/sldFace_val.*: one row per cell / boundary face,
+//   x y z  size(volume | area)  u v w  sxx syy szz sxy sxz syz
+// Read with validation/common/raw.py.
+typedef Loci::Array<double,13> sldRow ;
+$type sldCellRow store<Loci::Array<double,13> > ;
+$type sldFaceRow store<Loci::Array<double,13> > ;
+$rule pointwise(sldCellRow<-cellcenter,vol,sldDisplacement,sldSigma_xx,sldSigma_yy,sldSigma_zz,sldSigma_xy,sldSigma_xz,sldSigma_yz),
+  constraint(geom_cells) {
+  const double r[13] = {$cellcenter.x,$cellcenter.y,$cellcenter.z,$vol,$sldDisplacement.x,$sldDisplacement.y,$sldDisplacement.z,
+                        $sldSigma_xx,$sldSigma_yy,$sldSigma_zz,$sldSigma_xy,$sldSigma_xz,$sldSigma_yz} ;
+  for(int i=0;i<13;++i) $sldCellRow[i] = r[i] ;
+}
+$type sldSigmaF store<Loci::Array<real,6> > ;
+$rule pointwise(sldFaceRow<-facecenter,area,sldDisplacement_f,sldSigmaF), constraint(sldClosure_BC) {
+  const double r[7] = {$facecenter.x,$facecenter.y,$facecenter.z,$area.sada,$sldDisplacement_f.x,$sldDisplacement_f.y,$sldDisplacement_f.z} ;
+  for(int i=0;i<7;++i) $sldFaceRow[i] = r[i] ;
+  for(int i=0;i<6;++i) $sldFaceRow[7+i] = $sldSigmaF[i] ;
+}
+void dump_rows(const_store<sldRow> &v, string postfix, string modelName, string sname) {
+  const string filename = "output/" + sname + "_val." + postfix + "_" + modelName ;
+  hid_t file_id = Loci::hdf5CreateFile(filename.c_str(),H5F_ACC_TRUNC,
+                                       H5P_DEFAULT, H5P_DEFAULT) ;
+  Loci::writeContainer(file_id,sname,v.Rep()) ;
+  Loci::hdf5CloseFile(file_id) ;
+}
+$rule pointwise(OUTPUT<-sldCellRow,sldPlotPostfix,modelName),
+  constraint(geom_cells),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_rows($sldCellRow,*$sldPlotPostfix,*$modelName,"sldCell") ;
+} ;
+$rule pointwise(OUTPUT<-sldFaceRow,sldPlotPostfix,modelName),
+  constraint(sldClosure_BC),conditional(sldDoPlot), option(disable_threading), prelude {
+  dump_rows($sldFaceRow,*$sldPlotPostfix,*$modelName,"sldFace") ;
+} ;
