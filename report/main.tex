@@ -6,13 +6,14 @@
 \usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage{amsmath,amssymb,bm,mathtools}
 \usepackage{graphicx,booktabs,array,longtable,caption,float}
-\usepackage{enumitem,xcolor,tikz}
+\usepackage{enumitem,xcolor,tikz,placeins}
 \usetikzlibrary{arrows.meta,calc,positioning,shapes.geometric}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figures/}}
 \numberwithin{equation}{section}
 \captionsetup{font=small,labelfont=bf}
 \allowdisplaybreaks\emergencystretch=3em
+\renewcommand{\topfraction}{.9}\renewcommand{\bottomfraction}{.8}\renewcommand{\textfraction}{.07}\renewcommand{\floatpagefraction}{.8}\setcounter{totalnumber}{5}\setcounter{topnumber}{3}
 % --- notation
 \newcommand{\w}{\bm{w}}\newcommand{\n}{\bm{n}}\newcommand{\dd}{\bm{d}}\newcommand{\q}{\bm{q}}
 \newcommand{\tr}{\bm{t}}\newcommand{\G}{\mathbf{G}}\newcommand{\I}{\mathbf{I}}

@@ -31,6 +31,34 @@ Loci orders the rules by their data dependencies, so this is the logical order, 
 | `stress.loci` | Strain, Cauchy stress and von Mises stress in the cells and on the boundary faces | `sldSigma_xx` ... `sldSigma_yz`, `sldSigma_vm`, `sldSigmaF` (boundary) | - |
 | `geom.loci` | Mesh geometry: centroid distances, S = E + T split | `distanceVec`, `Ef`, `Tf` | - |
 
+<!-- equations -->
+## Where each equation is
+
+Equation numbers of `report/main.pdf`; written by `report/scripts/module_equations.py`.
+
+| Equation | Content | File | Name in the code |
+|---|---|---|---|
+| (2.13) | Lame constants from E and nu | `varFileInputs.loci` | `sldLambda` |
+| (2.16) | thermal stress beta (T - T0) | `varFileInputs.loci` | `sldThermF` |
+| (2.23) | force balance of a cell | `displacement.loci` | `sldB` |
+| (2.26) | gradient at the cell centre (least squares) | Loci, `gradv3d` | - |
+| (2.33) | gradient on an interior face | `gradient.loci` | `sldGradF` |
+| (2.36) | implicit and explicit part, S = E + T | `geom.loci` | `Ef` |
+| (2.38) | implicit coefficient of a face | `displacement.loci` | `sldFluxFf` |
+| (2.42), (2.43) | matrix and right-hand side | `displacement.loci` | `sldSumFluxCf` |
+| (2.46), (2.47) | traction and displacement jump on a boundary face | `include/sldBoundary.h` | `setTangential` |
+| (2.48) | normal derivative from a traction | `include/sldBoundary.h` | `fromTraction` |
+| (2.49), (2.50) | normal derivative, fixed and mixed components | `include/sldBoundary.h` | `prescribed` |
+| (2.60) | traction boundary with temperature | `traction.loci` | `sldThermF` |
+| (2.54), (2.56) | symmetry plane | `symmetryBC.loci` | `symmetry` |
+| (2.63) | gradient extrapolated to the boundary face | `gradient.loci` | `sldBndGrad` |
+| (2.64) | correction form: linear systems | `displacement.loci` | `sldUInt_B` |
+| (2.64) | correction form: force imbalance R | `convergenceCheck.loci` | `sldMomImbalance` |
+| (2.68), (2.69) | Anderson acceleration | `update.loci` | `sldAAGam` |
+| (2.10), (2.16) | stress in the cells and on the boundary faces | `stress.loci` | `sldSigmaF` |
+| (2.70) | von Mises stress | `stress.loci` | `sldSigma_vm` |
+<!-- /equations -->
+
 ## Boundary conditions
 
 | File | Boundary | Options |

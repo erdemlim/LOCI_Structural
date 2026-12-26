@@ -23,12 +23,20 @@ D5 & In the boundary conditions, $\G_t$ is taken from the cell centre & Does not
 Consider an arbitrary volume $\Omega$ of the body, loaded by the traction $\tr$ on its surface $\partial\Omega$ and by the body force $\bm f$.
 The balance of linear momentum is
 \begin{equation}\int_\Omega\rho\,\ddot{\w}\,dV=\oint_{\partial\Omega}\tr\,dS+\int_\Omega\bm f\,dV .\end{equation}
-Cauchy's theorem states that the traction is linear in the normal, $\tr=\sig\n$. By (P1) the left-hand side vanishes:
+The traction depends on the orientation $\n$ of the surface element on which it acts. To find this dependence, apply the balance to a small tetrahedron with three faces normal to the
+coordinate directions and an inclined face of area $S$ and normal $\n$. The three faces have the areas $n_jS$ and the outward normals $-\bm e_j$, and the volume is $\tfrac13\ell S$, with $\ell$ the height above the inclined face:
+\begin{equation}\tr(\n)\,S+\sum_{j=1}^3\tr(-\bm e_j)\,n_jS+\left(\bm f-\rho\ddot{\w}\right)\tfrac13\ell S=\bm0 .\end{equation}
+Divide by $S$ and let $\ell\to0$: the volume term vanishes, and with $\tr(-\bm e_j)=-\tr(\bm e_j)$ (action and reaction)
+\begin{equation}\tr(\n)=\sum_j\tr(\bm e_j)\,n_j=\sig\n,\qquad\sigma_{ij}=t_i(\bm e_j) .\label{eq:cauchy}\end{equation}
+This is Cauchy's theorem: nine numbers per point determine the traction on every surface. By (P1) the left-hand side of the balance vanishes:
 \begin{equation}\boxed{\ \oint_{\partial\Omega}\sig\n\,dS+\int_\Omega\bm f\,dV=\bm 0\ }\label{eq:balance}\end{equation}
 This is the starting point of the finite volume method; it is discretised without passing through the differential equation. For
-reference, applying the divergence theorem and using that $\Omega$ is arbitrary gives the strong form
+reference, the divergence theorem turns the surface integral into a volume integral,
+\begin{equation}\oint_{\partial\Omega}\sigma_{ij}n_j\,dS+\int_\Omega f_i\,dV=\int_\Omega\left(\pd{\sigma_{ij}}{x_j}+f_i\right)dV=0 .\end{equation}
+Since $\Omega$ is arbitrary, the integrand itself must vanish, which gives the strong form
 \begin{equation}\dive\sig+\bm f=\bm 0,\qquad \pd{\sigma_{ij}}{x_j}+f_i=0 .\label{eq:strong}\end{equation}
-The balance of angular momentum, $\oint\bm x\times\sig\n\,dS+\int\bm x\times\bm f\,dV=\bm 0$, reads in components
+The balance of angular momentum is $\oint\bm x\times\sig\n\,dS+\int\bm x\times\bm f\,dV=\bm 0$. The surface integrand is $\epsilon_{ijk}x_j\sigma_{kl}n_l$; by the divergence theorem and
+$\partial_l(x_j\sigma_{kl})=\delta_{jl}\sigma_{kl}+x_j\partial_l\sigma_{kl}$ the balance becomes
 \begin{equation}\int_\Omega\epsilon_{ijk}\left[\delta_{jl}\sigma_{kl}+x_j(\partial_l\sigma_{kl}+f_k)\right]dV=0 .\end{equation}
 The second term vanishes by~\eqref{eq:strong}, which leaves $\epsilon_{ijk}\sigma_{kj}=0$, i.e.\ $\sig=\sig\T$.
 
@@ -37,7 +45,7 @@ Let the point at $\bm x$ move to $\bm x'=\bm x+\w(\bm x)$. An infinitesimal line
 change of its squared length is
 \begin{equation}|d\bm x'|^2-|d\bm x|^2=d\bm x\T\left[(\I+\G)\T(\I+\G)-\I\right]d\bm x
 =d\bm x\T\left[\G+\G\T+\G\T\G\right]d\bm x .\end{equation}
-By (P2) the term $\G\T\G$ is of second order and is dropped. The remaining symmetric part defines the small-strain tensor:
+The bracket is twice the Green--Lagrange strain. By (P2) the term $\G\T\G$ is of second order and is dropped. The remaining symmetric part defines the small-strain tensor:
 \begin{equation}\eps=\tfrac12\left(\G+\G\T\right),\qquad \varepsilon_{ij}=\tfrac12\left(\pd{w_i}{x_j}+\pd{w_j}{x_i}\right),
 \qquad \iz\eps=\dive\w .\label{eq:strain}\end{equation}
 
@@ -59,7 +67,12 @@ $\sigma_{22}=\sigma_{33}=0$ and $\varepsilon_{22}=\varepsilon_{33}$. From~\eqref
 Equation~\eqref{eq:nu} gives $\lambda(1-2\nu)=2\mu\nu$, hence $\lambda=2\mu\nu/(1-2\nu)$ and $\lambda+\mu=\mu/(1-2\nu)$. Inserting these
 into~\eqref{eq:E}, with $3\lambda+2\mu=2\mu(1+\nu)/(1-2\nu)$, yields $E=2\mu(1+\nu)$, so that
 \begin{equation}\mu=\frac{E}{2(1+\nu)},\qquad \lambda=\frac{E\,\nu}{(1+\nu)(1-2\nu)} .\label{eq:lame}\end{equation}
-As $\nu\to\tfrac12$, $\lambda\to\infty$: the displacement formulation used here is meant for compressible materials.
+\paragraph{Admissible constants.} Split the strain into its deviator $\bm e=\eps-\tfrac13(\iz\eps)\I$, for which $\iz\bm e=0$, and its volumetric part. With $\eps:\eps=\bm e:\bm e+\tfrac13(\iz\eps)^2$, the strain
+energy density is
+\begin{equation}W=\tfrac12\sig:\eps=\mu\,\eps:\eps+\tfrac12\lambda(\iz\eps)^2=\mu\,\bm e:\bm e+\tfrac12K(\iz\eps)^2,\qquad
+K=\lambda+\tfrac23\mu=\frac{E}{3(1-2\nu)} .\label{eq:energy}\end{equation}
+The two parts are independent, so $W>0$ for every non-zero strain exactly if $\mu>0$ and $K>0$, i.e.\ $E>0$ and $-1<\nu<\tfrac12$.
+As $\nu\to\tfrac12$, $K,\lambda\to\infty$: the displacement formulation used here is meant for compressible materials.
 
 \paragraph{Thermal stress.} A temperature change $\Delta T=T-T_0$ from the stress-free temperature $T_0$ expands a free isotropic body equally in all directions,
 $\eps^{th}=\alpha_T\Delta T\,\I$, with the expansion coefficient $\alpha_T$. Only the remaining, elastic part of the strain, $\eps^{el}=\eps-\eps^{th}$, causes stress. Inserting it
@@ -77,26 +90,38 @@ or, in components, $t_i=\mu\,n_j\partial_jw_i+\mu\,n_j\partial_iw_j+\lambda\,n_i
 equation that is solved:
 \begin{equation}\oint_{\partial\Omega}\left[\mu\,\G\n+\mu\,\G\T\n+\lambda\,\iz(\G)\,\n\right]dS+\int_\Omega\bm f\,dV=\bm0 .
 \label{eq:governing}\end{equation}
-Under (P4) its strong form, obtained with $\partial_j\partial_iw_j=\partial_i(\dive\w)$, is the Navier equation
-$\mu\nabla^2\w+(\lambda+\mu)\nabla(\dive\w)+\bm f=\bm0$. The three components are coupled through the transpose and dilatation terms. Rigid
-body motions ($\eps=\bm0$) do not contribute to the equation, so the boundary conditions must exclude them for the solution to be unique.
+Its strong form follows from~\eqref{eq:strong}. Under (P4) the constants can be taken out of the derivatives:
+\begin{align}\pd{\sigma_{ij}}{x_j}&=\pd{}{x_j}\left[\mu\pd{w_i}{x_j}+\mu\pd{w_j}{x_i}+\lambda\delta_{ij}\pd{w_l}{x_l}\right]
+=\mu\frac{\partial^2w_i}{\partial x_j\partial x_j}+\mu\pd{}{x_i}\pd{w_j}{x_j}+\lambda\pd{}{x_i}\pd{w_l}{x_l},\nonumber\\
+\Rightarrow\quad&\mu\nabla^2\w+(\lambda+\mu)\nabla(\dive\w)+\bm f=\bm0,\label{eq:navier}\end{align}
+the Navier equation. The three components are coupled through the transpose and dilatation terms.
+
+\paragraph{Uniqueness.} Let $\w'$ be the difference of two solutions for the same loads and boundary data. It satisfies the equations with $\bm f=\bm0$, and at every boundary point and for every component either $w'_k=0$ or $t'_k=0$.
+Multiplying $\partial_j\sigma'_{ij}=0$ by $w'_i$ and integrating by parts,
+\begin{equation}0=\int_\Omega w'_i\pd{\sigma'_{ij}}{x_j}dV=\oint_{\partial\Omega}\w'\cdot\tr'\,dS-\int_\Omega\sig':\eps'\,dV=-2\int_\Omega W(\eps')\,dV .\end{equation}
+By~\eqref{eq:energy}, $\eps'=\bm0$: the two solutions differ at most by a rigid body motion, and stresses are unique. The boundary conditions must exclude rigid motions for the displacement to be unique as well.
 
 \paragraph{Plane strain (P6).} With $w=0$ and $\partial/\partial z=0$, $\varepsilon_{zz}=0$ but
 $\sigma_{zz}=\lambda(\varepsilon_{xx}+\varepsilon_{yy})\ne0$. Using $\sigma_{xx}+\sigma_{yy}=2(\lambda+\mu)(\varepsilon_{xx}+\varepsilon_{yy})$
-and~\eqref{eq:nu}, $\sigma_{zz}=\nu(\sigma_{xx}+\sigma_{yy})$. The code always solves the 3D equations; plane strain arises by itself from a mesh with one
+and~\eqref{eq:nu}, $\sigma_{zz}=\nu(\sigma_{xx}+\sigma_{yy})$. With a temperature change, \eqref{eq:thermal} adds $-\beta\Delta T$ to each normal stress, so that
+$\sigma_{zz}=\nu(\sigma_{xx}+\sigma_{yy}+2\beta\Delta T)-\beta\Delta T=\nu(\sigma_{xx}+\sigma_{yy})-E\alpha_T\Delta T$. The code always solves the 3D equations; plane strain arises by itself from a mesh with one
 cell in $z$ and symmetry conditions on the $z$ faces.
 
 \subsection{Finite volume discretisation}\label{sec:fv}
 The domain is divided into polyhedral cells $V_C$ with planar faces (D3). Let $\bm x_C$ be the centroid, so that
-$\int_{V_C}(\bm x-\bm x_C)\,dV=\bm0$. Integrating the Taylor expansion $\phi(\bm x)=\phi_C+\nabla\phi_C\cdot(\bm x-\bm x_C)+\OO(h^2)$, the
-linear term drops out:
+$\int_{V_C}(\bm x-\bm x_C)\,dV=\bm0$. Integrating the Taylor expansion of a function $\phi$ with second derivatives $\mathbf H$,
+\begin{equation}\int_{V_C}\phi\,dV=\phi_CV_C+\nabla\phi_C\cdot\underbrace{\int_{V_C}(\bm x-\bm x_C)\,dV}_{=\,\bm0}
++\tfrac12\mathbf H:\int_{V_C}(\bm x-\bm x_C)\otimes(\bm x-\bm x_C)\,dV+\dots\end{equation}
+The linear term drops out because $\bm x_C$ is the centroid, and the last integral is of order $h^2V_C$:
 \begin{equation}\int_{V_C}\phi\,dV=\phi_CV_C\left[1+\OO(h^2)\right],\qquad
 \int_{S_f}\phi\,dS=\phi_fS_f\left[1+\OO(h^2)\right],\label{eq:midpoint}\end{equation}
 where the second relation follows in the same way for the face centroid (D1). Applying~\eqref{eq:governing} to a cell and splitting its
 surface into faces gives
 \begin{equation}\boxed{\ \sum_{f\in C}\tr_fS_f+\bm f_CV_C=\bm0,\qquad
 \tr_fS_f=\mu\,\G_f\bm S_f+\mu\,\G_f\T\bm S_f+\lambda\,\iz(\G_f)\,\bm S_f\ }\label{eq:discrete}\end{equation}
-The force on an interior face is computed once and added to its two cells with opposite signs. Force equilibrium therefore holds for
+For a constant vector $\bm a$ the divergence theorem gives $\bm a\cdot\sum_f\bm S_f=\int_{V_C}\dive\bm a\,dV=0$, hence
+\begin{equation}\sum_{f\in C}\bm S_f=\bm0 ,\label{eq:closed}\end{equation}
+an identity of every closed cell that is used repeatedly below. The force on an interior face is computed once and added to its two cells with opposite signs. Force equilibrium therefore holds for
 every cell and for the whole body, on any mesh. What remains is to construct $\G_f$ from the values $\w_C$.
 
 \begin{figure}[H]\centering
@@ -123,12 +148,18 @@ does not lie directly opposite the cell centre, $\dd_t=\dd-d_n\n\neq\bm0$.}\labe
 The standard least-squares gradient of Loci is used. Let $\phi$ be any displacement component. By (D2),
 $\phi_k-\phi_C\approx\bm g\cdot\dd_k$ for each neighbour (or boundary face centre) $k$. The squared error, weighted by the face areas,
 \begin{equation}J(\bm g)=\sum_kS_k^2\left(\bm g\cdot\dd_k-\Delta\phi_k\right)^2,\qquad\Delta\phi_k=\phi_k-\phi_C,\end{equation}
-is minimised. The condition $\partial J/\partial\bm g=\bm0$ gives the normal equations
+is minimised. The derivative $\partial J/\partial\bm g=2\sum_kS_k^2\,\dd_k(\dd_k\cdot\bm g-\Delta\phi_k)=\bm0$ gives the normal equations
 \begin{equation}\Big(\sum_kS_k^2\,\dd_k\otimes\dd_k\Big)\bm g=\sum_kS_k^2\,\dd_k\,\Delta\phi_k .\label{eq:lsq}\end{equation}
-For a linear field $\Delta\phi_k=\nabla\phi\cdot\dd_k$, and the solution of~\eqref{eq:lsq} is exactly $\bm g=\nabla\phi$. The contribution
-$\tfrac12\dd_k\T\mathbf H\dd_k$ of the second derivatives $\mathbf H$ is even in $\dd_k$ and cancels for symmetrically placed neighbours, so the error is $\OO(h^2)$.
+For a linear field $\Delta\phi_k=\nabla\phi\cdot\dd_k$, and the solution of~\eqref{eq:lsq} is exactly $\bm g=\nabla\phi$.
 
-In a cell adjacent to a boundary the stencil is not symmetric and the error is $\OO(h)$. In one dimension it can be found explicitly, for a
+\paragraph{Error of the gradient.} For a general field $\Delta\phi_k=\nabla\phi\cdot\dd_k+\tfrac12\dd_k\T\mathbf H\dd_k+\OO(h^3)$. Inserting this in~\eqref{eq:lsq} and denoting the matrix on the left by $\mathbf N$,
+\begin{equation}\bm g-\nabla\phi=\tfrac12\,\mathbf N^{-1}\sum_kS_k^2\,\dd_k\left(\dd_k\T\mathbf H\dd_k\right)+\OO(h^2).\label{eq:lsqerr}\end{equation}
+The sum is odd in $\dd_k$. If the neighbours come in pairs $\pm\dd$ of equal area it cancels, and the error is $\OO(h^2)$. Otherwise it is $\OO(h)$. In one dimension, with neighbours at the distances $a$ to the left and $b$ to
+the right,
+\begin{equation}g-w'=\frac{b^3-a^3}{2(a^2+b^2)}\,w''+\OO(h^2),\end{equation}
+which vanishes only for $a=b$. This is the reason for the different stress orders on regular and irregular meshes in \S\ref{sec:mms}.
+
+In a cell adjacent to a boundary the stencil is never symmetric. In one dimension the error can again be found explicitly, for a
 neighbour $N$ at distance $h$ and a traction boundary at distance $h/2$. The scheme sets $w_f=w_C+\tfrac h2w'_f$ (\S\ref{sec:bc}), and with
 $w'_f=w'+\tfrac h2w''$
 \begin{equation}g=\frac{(-h)\left(-hw'+\frac{h^2}{2}w''\right)+\frac h2\left(\frac h2w'+\frac{h^2}{4}w''\right)}{h^2+\frac{h^2}{4}}
@@ -172,6 +203,11 @@ side with its value from the previous iteration (deferred correction):
 
 \subsubsection{Algebraic equations}
 For $k=1,2,3$, with the explicit terms evaluated from the latest displacement,
+the terms are now collected. By~\eqref{eq:split} and the definitions of $a_{f,k}$ and $D_{f,k}$, the diffusion term of one face is
+\begin{equation}\left[\mu\,\G_f\bm S_f\right]_k=a_{f,k}\,(w_{k,N}-w_{k,C})-D_{f,k}+\left[\mu\,\G_f\bm T_f\right]_k .\end{equation}
+On a boundary face the force $F_{b,k}$ (\S\ref{sec:bc}) is written as $F_{b,k}=-a_{b,k}w_{k,C}+(F_{b,k}+a_{b,k}w_{k,C})$, the first part implicit and the second explicit. Inserting both in the balance~\eqref{eq:discrete},
+\begin{equation}\sum_fa_{f,k}(w_{k,N}-w_{k,C})-\sum_ba_{b,k}w_{k,C}+B_{k,C}=0 ,\end{equation}
+and sorting by unknowns gives
 \begin{equation}\boxed{\ a_{C,k}\,w_{k,C}-\sum_{f}a_{f,k}\,w_{k,N}=B_{k,C},\qquad a_{C,k}=\sum_fa_{f,k}+\sum_ba_{b,k}\ }\label{eq:alg}\end{equation}
 \begin{equation}B_{k,C}=\sum_f\left[\mu\,\G_f\bm T_f+\mu\,\G_f\T\bm S_f+\lambda\iz(\G_f)\bm S_f-\bm D_f\right]_k
 +\sum_b\left[F_{b,k}+a_{b,k}w_{k,C}\right]^{\text{old}}+f_kV_C .\label{eq:rhs}\end{equation}
@@ -184,7 +220,7 @@ Two quantities are needed on a boundary face: $\bm F_b=\tr S_f$ for equilibrium,
 from one decomposition of the gradient into tangential and normal parts:
 \begin{equation}\G=\G_t+\q\otimes\n,\qquad\G_t\n=\bm0,\qquad\q=\G\n=\pd{\w}{n}.\label{eq:decomp}\end{equation}
 The three terms of~\eqref{eq:traction} become
-\begin{align}\G\n&=\q, & \G\T\n&=\G_t\T\n+(\q\cdot\n)\n, & \iz\G&=\iz\G_t+\q\cdot\n .\end{align}
+\begin{align}\G\n&=\G_t\n+\q(\n\cdot\n)=\q, & \G\T\n&=\G_t\T\n+(\q\cdot\n)\n, & \iz\G&=\iz\G_t+\q\cdot\n .\end{align}
 Substitution shows that the traction is linear in $\q$:
 \begin{equation}\boxed{\ \tr=\mu\,\q+(\lambda+\mu)(\q\cdot\n)\,\n+\cc,\qquad\cc=\mu\,\G_t\T\n+\lambda\,\iz(\G_t)\,\n\ }\label{eq:c}\end{equation}
 A Taylor expansion from the cell centre to the face centre gives
@@ -196,6 +232,7 @@ $\G_t\dd=\G_t\dd_t$ is non-zero only if the face centre does not lie directly op
 Let $\tr=\tr_B$ be given, with $\tr_B=-p\,\n$ for a pressure. Taking the scalar product of~\eqref{eq:c} with $\n$ gives, with $\bm r=\tr_B-\cc$,
 $\bm r\cdot\n=(\lambda+2\mu)q_n$. Substituting $q_n$ back,
 \begin{equation}\q=\frac1\mu\left[\bm r-\frac{\lambda+\mu}{\lambda+2\mu}(\bm r\cdot\n)\,\n\right].\label{eq:qtrac}\end{equation}
+In matrix form this is the inverse of the normal stiffness~\eqref{eq:normalstiff}, $\left[\mu\I+(\lambda+\mu)\n\otimes\n\right]^{-1}=\frac1\mu\left[\I-\frac{\lambda+\mu}{\lambda+2\mu}\n\otimes\n\right]$. It exists for all admissible constants.
 The face force is simply $\bm F_b=\tr_BS_f$, with $a_b=0$, and $\w_f$ follows from~\eqref{eq:jump}. The seemingly natural choice $\w_f=\w_C$ is
 wrong: it assumes a zero normal derivative and corrupts the gradient of the boundary cell, and with it the transpose and dilatation terms. In a bending
 test this choice gave only about one third of the correct deflection.
@@ -216,7 +253,9 @@ the fixed components have an implicit coefficient:
 At convergence it cancels against $a_{b,k}w_{k,C}$ in~\eqref{eq:rhs}; it affects stability only, not the result.
 
 \subsubsection{Symmetry plane}
-Under reflection in the plane, the normal displacement is odd and the tangential displacements are even:
+Let $\mathbf R=\I-2\n\otimes\n$ be the reflection in the plane and $s$ the distance from it. A symmetric solution satisfies $\w(\mathbf R\bm x)=\mathbf R\,\w(\bm x)$, i.e.
+\begin{equation}w_n(-s)=-w_n(s),\qquad\w_t(-s)=\w_t(s) .\end{equation}
+The normal displacement is odd and vanishes at $s=0$; the tangential displacement is even, and its derivative vanishes there:
 \begin{equation}\w\cdot\n=0,\qquad\pd{\w_t}{n}=\bm0 .\label{eq:sym}\end{equation}
 Because the first condition holds at every point of the plane, $\G_t\T\n=\nabla_t(\w\cdot\n)=\bm0$. Hence $\q=q_n\n$, and by~\eqref{eq:c} the
 traction is purely normal (zero shear traction):
@@ -226,6 +265,15 @@ The boundary value is the tangential part of~\eqref{eq:jump}:
 \begin{equation}\boxed{\ \w_f=(\I-\n\otimes\n)\left(\w_C+\G_t\dd\right)\ }\label{eq:symwf}\end{equation}
 The implicit coefficient is $a_{b,k}=(\lambda+2\mu)n_k^2S_f/d_n$. If $\G_t\dd$ is
 omitted in~\eqref{eq:symwf}, an error remains on distorted meshes that does not decrease with refinement (\S\ref{sec:uniaxial}).
+
+Table~\ref{tab:bc} summarises the conditions. All of them are evaluations of the same two equations, \eqref{eq:c} and~\eqref{eq:jump}.
+\begin{table}[H]\centering\small\caption{Boundary conditions as special cases of the closure.}\label{tab:bc}
+\begin{tabular}{@{}lllll@{}}\toprule Condition & Given & $\q$ from & $\w_f$ & Implicit coefficient $a_{b,k}$ \\\midrule
+Displacement & $\w_B$ & \eqref{eq:qfix} & $\w_B$ & $[\mu+(\lambda+\mu)n_k^2]\,S_f/d_n$ \\
+Traction & $\tr_B$ & \eqref{eq:qtrac} & \eqref{eq:jump} & 0 \\
+Pressure & $\tr_B=-p\,\n$ & \eqref{eq:qtrac} & \eqref{eq:jump} & 0 \\
+Mixed & $w_{B,k}$ or $t_{B,k}$ & \eqref{eq:qfix}, \eqref{eq:qn} & $w_{B,k}$ or \eqref{eq:jump} & as displacement for $k\in\mathcal F$, else 0 \\
+Symmetry & -- & $q_n\n$, \eqref{eq:sym} & \eqref{eq:symwf} & $(\lambda+2\mu)n_k^2\,S_f/d_n$ \\\bottomrule\end{tabular}\end{table}
 
 \subsubsection{Lagged boundary unknown}\label{sec:lag}
 $\w_f$ depends on the cell gradient, and the gradient depends on $\w_f$. The loop is resolved by taking the difference $\bm j=\w_f-\w_C$ from the
@@ -242,8 +290,9 @@ Let $\hat{\tr}$ denote the elastic part of the traction, the right-hand side of~
 \begin{equation}\tr=\hat{\tr}-\beta\Delta T\,\n .\label{eq:ttherm}\end{equation}
 The balance~\eqref{eq:discrete} is therefore complemented by one force per face, on interior and boundary faces alike,
 \begin{equation}\boxed{\ \sum_{f\in C}\left(\hat{\tr}_f-\beta\,\Delta T_f\,\n\right)S_f+\bm f_CV_C=\bm0\ }\label{eq:thbal}\end{equation}
-with $\Delta T_f$ evaluated at the face centre. For a uniform temperature $\sum_f\bm S_f=\bm0$ makes the added force vanish in every interior cell; by the divergence theorem it approximates
-the body force $-\beta\nabla T$ in general.
+with $\Delta T_f$ evaluated at the face centre. The sum of the added forces approximates a body force,
+\begin{equation}-\sum_{f\in C}\beta\,\Delta T_f\bm S_f\approx-\oint_{\partial V_C}\beta\,\Delta T\,\n\,dS=-\int_{V_C}\beta\,\nabla T\,dV ,\end{equation}
+and by~\eqref{eq:closed} it vanishes identically for a uniform temperature.
 
 The closure of this section determines $\q$ from the elastic traction. Where a traction $\tr_B$ is prescribed, \eqref{eq:ttherm} gives
 \begin{equation}\hat{\tr}_B=\tr_B+\beta\,\Delta T_f\,\n ,\label{eq:tbtherm}\end{equation}
@@ -255,7 +304,7 @@ $\beta\Delta T$ is subtracted from the normal stresses, at the cell centre and a
 Let $\w=\bm a+\mathbf A\bm x$ with constant $\mathbf A$, $\bm f=\bm0$, and boundary conditions compatible with this field. Then
 (i)~\eqref{eq:lsq} gives $\G_C=\mathbf A$; (ii)~\eqref{eq:facegrad} gives $\G_f=\mathbf A$; (iii)~since $\G_t=\mathbf A(\I-\n\otimes\n)$, the closure
 yields $\q=\mathbf A\n$, $\w_f=\bm a+\mathbf A\bm x_f$ and $\tr=\sig(\mathbf A)\n$; and (iv)~the cell balance is
-$\sum_f\sig\n_fS_f=\sig\sum_f\bm S_f=\bm0$, because $\sum_f\bm S_f=\bm0$ on a closed surface. The linear field therefore solves the discrete
+$\sum_f\sig\n_fS_f=\sig\sum_f\bm S_f=\bm0$ by~\eqref{eq:closed}. The linear field therefore solves the discrete
 equations, whatever the shape of the cells. The distorted-mesh test of \S\ref{sec:uniaxial} checks this. The same holds for the free expansion $\w=\alpha_T\Delta T\,\bm x$ under a
 uniform temperature: $\hat{\sig}=\beta\Delta T\,\I$ and the thermal part cancel on every face, and the stress is zero (\S\ref{sec:expansion}).
 
@@ -276,6 +325,11 @@ The normal part is not extrapolated but obtained from the traction that the sche
 $\tr=\bm F_b/S_f$, \eqref{eq:qtrac} gives $\q$, then $\G=\G_t+\q\otimes\n$, and~\eqref{eq:hooke} gives $\sig_f$. As a result $\sig_f\n$ equals the
 prescribed traction, or the reaction, exactly. The extrapolation is applied to the stress only; the boundary
 conditions keep the cell value of $\G_t$ (D5), which does not reduce the order of the displacement.
+
+\paragraph{Order of the result.} The boundary cell has a first-order gradient error~\eqref{eq:bcell}, but only in the direction normal to the boundary, where its stencil is one-sided. $\G_t$ contains the derivatives
+\emph{along} the boundary; on a regular mesh the neighbours in these directions lie symmetrically and by~\eqref{eq:lsqerr} the error of $\G_t$ is $\OO(h^2)$ and varies smoothly from cell to cell. The slope $\bm y$ is then accurate to
+$\OO(h)$, and multiplied by $\dd=\OO(h)$ it leaves an error $\OO(h^2)$ in~\eqref{eq:extrap}. On an irregular mesh the errors of neighbouring cells are $\OO(h)$ and independent of each other; their differences divided by $h$ are
+$\OO(1)$, and the extrapolated value remains first-order accurate. Both cases are observed in \S\ref{sec:results}.
 
 \subsection{Solution procedure}\label{sec:outer}
 The three component equations are coupled through their right-hand sides, and the boundary values through $\bm j$. Both couplings are resolved by an outer
@@ -304,17 +358,21 @@ Equation~\eqref{eq:alg} is solved in every outer iteration with relaxation facto
 contribution of $w_k^{(n)}$ to the right-hand side,
 \begin{equation}\boxed{\ \frac{a_{C,k}}{\alpha}\,\delta w_{k,C}-\sum_fa_{f,k}\,\delta w_{k,N}=R_{k,C},\qquad
 R_{k,C}=B_{k,C}-a_{C,k}w^{(n)}_{k,C}+\sum_fa_{f,k}w^{(n)}_{k,N}\ }\label{eq:corr}\end{equation}
-$R$ is the actual force imbalance of the cell: when~\eqref{eq:rhs} is inserted, all implicit coefficients cancel and the left-hand side
-of~\eqref{eq:discrete} remains. Neither $\alpha$ nor $a_f$ can therefore change the converged result. In addition, the linear systems need not be solved
+$R$ is the actual force imbalance of the cell. Inserting~\eqref{eq:rhs} and collecting the terms with $\w^{(n)}$,
+\begin{align}R_{k,C}&=\sum_f\Big[a_{f,k}(w_{k,N}-w_{k,C})-D_{f,k}+(\mu\,\G_f\bm T_f+\mu\,\G_f\T\bm S_f+\lambda\iz(\G_f)\bm S_f)_k\Big]+\sum_bF_{b,k}+f_kV_C\nonumber\\
+&=\sum_{f\in C}t_{f,k}S_f+f_kV_C ,\end{align}
+all implicit coefficients cancel and the left-hand side of~\eqref{eq:discrete} remains. Neither $\alpha$ nor $a_f$ can therefore change the converged result. In addition, the linear systems need not be solved
 accurately, because their right-hand side vanishes together with the imbalance.
 
 \subsubsection{Anderson acceleration}
 One outer iteration is a fixed-point map $\bm X\mapsto\mathcal G(\bm X)$ on the state $\bm X=(\w,\bm j)$. Since the problem is linear, $\mathcal G$ is
-affine. Let $\bm F_n=\mathcal G(\bm X_n)-\bm X_n$, which vanishes at the solution. The differences of the last $m$ steps,
+affine, $\mathcal G(\bm X)=\mathbf Q\bm X+\bm b$. Let $\bm F(\bm X)=\mathcal G(\bm X)-\bm X$, which vanishes at the solution, and $\bm F_n=\bm F(\bm X_n)$. The differences of the last $m$ steps, $\Delta\bm X_j=\bm X_{n-j}-\bm X_{n-j-1}$ and
 \begin{equation}\Delta\bm F_j=\bm F_{n-j}-\bm F_{n-j-1},\qquad\Delta\bm{\mathcal G}_j=\mathcal G(\bm X_{n-j})-\mathcal G(\bm X_{n-j-1}),
 \quad j=0,\dots,m-1,\end{equation}
-are stored. Because $\mathcal G$ is affine, correcting $\bm X_n$ by the combination of past differences with coefficients $-\gamma_j$ changes the
-residual to $\bm F_n-\sum_j\gamma_j\Delta\bm F_j$. The coefficients are chosen to minimise it~\cite{anderson1965,walker2011}:
+are stored. Consider the point $\hat{\bm X}=\bm X_n-\sum_j\gamma_j\Delta\bm X_j$, a combination of the last iterates. Because $\mathcal G$ is affine, its image and its residual are known without a further evaluation:
+\begin{equation}\mathcal G(\hat{\bm X})=\mathbf Q\bm X_n+\bm b-\sum_j\gamma_j\mathbf Q\Delta\bm X_j=\mathcal G(\bm X_n)-\sum_j\gamma_j\Delta\bm{\mathcal G}_j,\qquad
+\bm F(\hat{\bm X})=\bm F_n-\sum_j\gamma_j\Delta\bm F_j .\label{eq:aaaff}\end{equation}
+The coefficients are chosen to minimise this residual~\cite{anderson1965,walker2011}, and the next iterate is the image of $\hat{\bm X}$:
 \begin{equation}\min_{\bm\gamma}\Big\|\bm F_n-\sum_j\gamma_j\Delta\bm F_j\Big\|_2^2\quad\Rightarrow\quad
 \sum_j(\Delta\bm F_i\cdot\Delta\bm F_j)\,\gamma_j=\Delta\bm F_i\cdot\bm F_n ,\label{eq:aa}\end{equation}
 \begin{equation}\boxed{\ \bm X_{n+1}=\mathcal G(\bm X_n)-\sum_j\gamma_j\,\Delta\bm{\mathcal G}_j\ }\label{eq:aaupd}\end{equation}
@@ -323,7 +381,9 @@ Equation~\eqref{eq:aa} is a small symmetric $m\times m$ system, solved by Choles
 
 \subsection{Derived quantities}
 The cell stress follows from $\G_C$ through \eqref{eq:strain}--\eqref{eq:hooke}, the boundary-face stress from \S\ref{sec:bndstress}. With the
-deviatoric stress $\bm s=\sig-\tfrac13\iz(\sig)\I$, the von Mises stress is $\sigma_{vM}=\sqrt{\tfrac32\bm s:\bm s}$, or explicitly
+deviatoric stress $\bm s=\sig-\tfrac13\iz(\sig)\I=2\mu\bm e$, the distortional part of the energy~\eqref{eq:energy} is $\mu\,\bm e:\bm e=\bm s:\bm s/(4\mu)$. In uniaxial tension $\sig=\sigma\,\bm e_1\otimes\bm e_1$,
+$\bm s={\rm diag}(\tfrac23,-\tfrac13,-\tfrac13)\,\sigma$ and $\bm s:\bm s=\tfrac23\sigma^2$. The von Mises stress is the uniaxial stress with the same distortional energy, hence $\sigma_{vM}^2=\tfrac32\,\bm s:\bm s$. Expanding
+$\bm s:\bm s=\sig:\sig-\tfrac13(\iz\sig)^2$,
 \begin{equation}\sigma_{vM}=\sqrt{\tfrac12\left[(\sigma_{xx}-\sigma_{yy})^2+(\sigma_{yy}-\sigma_{zz})^2+(\sigma_{zz}-\sigma_{xx})^2\right]
-+3\left(\sigma_{xy}^2+\sigma_{xz}^2+\sigma_{yz}^2\right)} .\end{equation}
++3\left(\sigma_{xy}^2+\sigma_{xz}^2+\sigma_{yz}^2\right)} .\label{eq:vm}\end{equation}
 

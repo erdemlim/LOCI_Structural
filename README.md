@@ -48,9 +48,9 @@ It cannot do: dynamics, large deformation, plasticity, several or anisotropic ma
 
 | | |
 |---|---|
-| `*.loci`, `solid.lh`, `include/` | the solver; `MODULES.md` says what each file does |
+| `*.loci`, `solid.lh`, `include/` | the solver; `MODULES.md` says what each file does and which equation of the report it contains |
 | `cases/tutorial/` | `minimal.vars` (shortest case), `tutorial.vars` (every setting, with its default) |
-| `report/main.pdf` | derivation, verification, comparison with an experiment, limitations |
+| `report/main.pdf` | derivation step by step, verification with contour plots and error maps, comparison with an experiment, limitations |
 | `test/` | the test above; run it after every change to the solver |
 | `validation/` | cases of the report: mesh scripts (Salome), meshes, results; how to repeat them |
 | `benchmarks/` | older cases on Pointwise meshes |

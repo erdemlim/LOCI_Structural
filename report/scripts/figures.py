@@ -40,7 +40,7 @@ def drawmesh(ax, c, l, box=None, lw=.4, col=C[0]):
     from matplotlib.collections import PolyCollection
     ax.add_collection(PolyCollection(poly, fc="none", ec=col, lw=lw)); ax.set_aspect("equal"); ax.grid(False); a = np.vstack(poly); ax.set_xlim(0, box or a[:, 0].max()); ax.set_ylim(0, box or a[:, 1].max())
 def meshes():
-    f = plt.figure(figsize=(6.6, 5.6)); g = f.add_gridspec(3, 2, height_ratios=[1, 1, 4.6], hspace=.35)
+    f = plt.figure(figsize=(6.6, 5.6)); g = f.add_gridspec(3, 2, height_ratios=[1, 1, 4.6], hspace=.55)
     for s, c, l, t, b in ((g[0, 0], "1_uniaxial", "L2", "(a) bar, regular (L2)", None), (g[0, 1], "1_uniaxial", "D2", "(b) bar, distorted (D2)", None), (g[1, :], "2_cantilever", "L2", "(c) cantilever (L2)", None), (g[2, 0], "3_plate_hole", "W40_L2", "(d) plate with hole, near the hole (W40_L2)", 3), (g[2, 1], "4_lame_ring", "L2", "(e) ring (L2)", None)):
         a = f.add_subplot(s); drawmesh(a, c, l, b); a.set_title(t, fontsize=9)
     done(f, "meshes")

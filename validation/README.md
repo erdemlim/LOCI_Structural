@@ -30,6 +30,7 @@ python3 10_thermal_ring/analyse.py; python3 9_mms_3d/expansion.py; python3 11_ex
 python3 common/checks.py                # 6_checks
 python3 common/convergence_study.py     # 5_convergence
 python3 ../report/scripts/figures.py    # ../report/figures, 5_convergence/residuals.pdf
+python3 ../report/scripts/figures3d.py; python3 ../report/scripts/figures_exp.py; python3 ../report/scripts/figures_more.py    # 3B, deney, hata haritaları (koşuların fields.vtu dosyaları: extract -vtk)
 python3 common/fem_check.py             # Q9 sonlu eleman referans değerleri
 ```
 Bütün koşuların listesi: `../RUNS.md` (`python3 common/index_runs.py`).
